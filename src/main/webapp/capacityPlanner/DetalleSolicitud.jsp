@@ -24,14 +24,14 @@
     boolean evaluable = "Registrada".equals(estado) || "En evaluación".equals(estado)
             || "Pendiente por capacidad".equals(estado);
     boolean fueraServicio = ruta != null && ruta.isTieneSegmentoFueraServicio();
-    // Si ya está reservada, lo reservado para esta solicitud no cuenta como ocupado por otra
+    
     double disponibleRuta = ruta == null ? 0 : ruta.getCapacidadDisponible() + (sol.isReservada() ? requerida : 0);
     boolean alcanza = ruta != null && !fueraServicio && disponibleRuta >= requerida;
     Segmento cuello = ruta == null ? null : ruta.getSegmentoMasCargado();
-    // La capacidad se compara mientras se evalúa o falta reservar
+    
     boolean revisarCapacidad = evaluable || ("Aprobada".equals(estado) && !sol.isReservada());
 
-    // Pasos del flujo que faltan (solo si el estado es parte del flujo principal)
+    
     List<String> faltan = new ArrayList<>();
     int posicion = java.util.Arrays.asList(SolicitudDAO.FLUJO).indexOf(estado);
     if (posicion >= 0) {

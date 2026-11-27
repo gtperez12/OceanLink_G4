@@ -15,7 +15,7 @@
 
     String servlet = request.getContextPath() + "/CapacityPlannerServlet";
 
-    // Se puede reservar si todos los segmentos tienen la capacidad pedida (regla 1)
+    
     boolean sePuede = sol != null && ruta != null && !ruta.isTieneSegmentoFueraServicio()
             && ruta.getCapacidadDisponible() >= sol.getCapacidadRequerida();
 %>

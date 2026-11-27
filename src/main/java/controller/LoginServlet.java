@@ -150,6 +150,16 @@ public class LoginServlet extends HttpServlet {
 
                 session.setMaxInactiveInterval(DURACION_SESION);
 
+                try {
+                    new CorreoService().enviarAvisoInicioSesion(
+                            usuario.getCorreo(),
+                            usuario.getNombre(),
+                            java.time.LocalDateTime.now(java.time.ZoneId.of("America/Lima"))
+                                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                } catch (MessagingException e) {
+                    System.out.println("No se pudo enviar el aviso de inicio de sesion: " + e.getMessage());
+                }
+
                 response.sendRedirect(
                         request.getContextPath()
                                 + paginaInicio(usuario.getRol().getIdRol())
@@ -190,7 +200,9 @@ public class LoginServlet extends HttpServlet {
 
                 if (guardado) {
 
-                    String enlace = "http://localhost:8080"
+                    String enlace = request.getScheme() + "://"
+                            + request.getServerName() + ":"
+                            + request.getServerPort()
                             + request.getContextPath()
                             + "/LoginServlet?action=restablecer&token="
                             + token;

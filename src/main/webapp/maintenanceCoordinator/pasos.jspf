@@ -1,6 +1,4 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- Pasos del registro (igual que el wizard del Network Operator).
-     Antes de incluirlo se define: int pasoActual = 1..5 (5 = registrado) --%>
 <%
     String[] nombresPasos = {"Datos generales", "Infraestructura", "Impacto de servicios", "Programación"};
 %>

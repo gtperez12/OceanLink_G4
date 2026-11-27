@@ -6,7 +6,7 @@
 
     String error = (String) request.getAttribute("error");
 
-    // Si se vuelve desde el paso 2 (o hubo un error) se muestra lo que ya se ingresó
+    
     String tipo = request.getAttribute("tipoElegido") != null
             ? (String) request.getAttribute("tipoElegido")
             : (String) session.getAttribute("mantTipo");

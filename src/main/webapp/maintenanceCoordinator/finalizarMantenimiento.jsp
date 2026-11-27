@@ -33,7 +33,7 @@
             {"Fuera de servicio", "Fuera de servicio · servicios interrumpidos"}
     };
 
-    // Tiempo total registrado en las actividades
+    
     int minutosTotales = 0;
     for (ActividadMantenimiento a : actividades) {
         String[] p = a.getTiempoInvertido().split(":");

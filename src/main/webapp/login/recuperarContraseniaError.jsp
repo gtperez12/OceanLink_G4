@@ -24,22 +24,18 @@
 
     <div class="card">
 
-        <!-- LOGO OCEANLINK -->
         <img src="<%= request.getContextPath() %>/OLlogo.png"
              class="logo"
              alt="OceanLink Telecom">
 
-        <!-- TITULO -->
         <h2>
             Recuperar contraseña
         </h2>
 
-        <!-- DESCRIPCION -->
         <p>
             Ingresa el correo asociado a tu cuenta.
         </p>
 
-        <!-- FORMULARIO PARA VOLVER A INTENTAR -->
         <form action="<%= request.getContextPath() %>/LoginServlet"
               method="POST">
 
@@ -49,7 +45,6 @@
                 Correo electrónico
             </label>
 
-            <!-- CORREO INGRESADO ANTERIORMENTE -->
             <input
                 type="email"
                 id="correo"
@@ -58,7 +53,6 @@
                 placeholder="Ingrese su correo electrónico"
                 required>
 
-            <!-- MENSAJE DE ERROR -->
             <div class="error-message">
 
                 <span class="error-icon">
@@ -71,7 +65,6 @@
 
             </div>
 
-            <!-- BOTON PARA REINTENTAR -->
             <button type="submit">
 
                 Enviar enlace
@@ -80,7 +73,6 @@
 
         </form>
 
-        <!-- VOLVER AL LOGIN -->
         <a href="<%= request.getContextPath() %>/login/loginIndex.jsp">
 
             Volver al inicio de sesión

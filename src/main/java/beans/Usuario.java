@@ -10,7 +10,7 @@ public class Usuario {
     private Rol rol;
     private String estado;
     private int eliminado;
-    private boolean tieneFoto;      // true si subió una foto de perfil
+    private boolean tieneFoto;
 
     public String getPassword() {
         return password;

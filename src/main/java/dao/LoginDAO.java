@@ -4,32 +4,27 @@ import beans.Usuario;
 import beans.Rol;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class LoginDAO {
+public class LoginDAO extends BaseDao {
 
     public Usuario validarLogin(String correo, String password) {
 
         Usuario usuario = null;
 
-        String user = "root";
-        String pass = "root";
-        String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "SELECT * FROM USUARIO " +
                                 "WHERE correo = ? " +
-                                "AND password = ? " +
+                                "AND password = SHA2(?, 256) " +
                                 "AND estado = 'Activo'";
 
                 try (PreparedStatement pstmt =
@@ -85,7 +80,7 @@ public class LoginDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -95,16 +90,12 @@ public class LoginDAO {
 
     public boolean existeCorreo(String correo) {
 
-        String user = "root";
-        String pass = "root";
-        String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "SELECT * FROM USUARIO " +
@@ -123,7 +114,7 @@ public class LoginDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -133,16 +124,12 @@ public class LoginDAO {
 
     public boolean guardarToken(String correo, String token) {
 
-        String user = "root";
-        String pass = "root";
-        String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "UPDATE USUARIO " +
@@ -160,7 +147,7 @@ public class LoginDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -170,16 +157,12 @@ public class LoginDAO {
 
     public boolean validarToken(String token) {
 
-        String user = "root";
-        String pass = "root";
-        String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "SELECT * FROM USUARIO " +
@@ -199,7 +182,7 @@ public class LoginDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -209,20 +192,16 @@ public class LoginDAO {
 
     public boolean actualizarPassword(String token, String password) {
 
-        String user = "root";
-        String pass = "root";
-        String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "UPDATE USUARIO " +
-                                "SET password = ?, " +
+                                "SET password = SHA2(?, 256), " +
                                 "token_recuperacion = NULL " +
                                 "WHERE token_recuperacion = ? " +
                                 "AND estado = 'Activo'";
@@ -237,7 +216,7 @@ public class LoginDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }

@@ -13,7 +13,7 @@
 <%@ page import="beans.Paginacion" %>
 <%@ include file="badges.jspf" %>
 <%!
-    // Leyenda de un gráfico circular: un <li> por cada valor
+    
     String leyenda(String[] nombres, int[] cantidades, String[] colores) {
         String html = "";
         for (int i = 0; i < nombres.length; i++) {
@@ -48,7 +48,7 @@
 
     String servlet = request.getContextPath() + "/SupervisorServlet";
 
-    // Texto de los filtros aplicados: "Del 01/09/2026 al 30/09/2026 · SEG-LUR-MAN · Todas las severidades"
+    
     String periodo = "Del " + fecha(desde) + " al " + fecha(hasta);
     String elemento = !segmento.isEmpty() ? segmento : (!landing.isEmpty() ? landing : "Toda la red");
     String textoSeveridad = severidad.isEmpty() ? "Todas las severidades" : "Severidad " + severidad;
@@ -57,7 +57,7 @@
     String[] severidades = {"Crítica", "Alta", "Media", "Baja"};
     String[] coloresSeveridad = {"#d92d20", "#f07a12", "#e0a800", "#2e6be6"};
 
-    // Enlaces para cambiar de tipo de reporte con los mismos filtros
+    
     String filtros = "&desde=" + url(desde) + "&hasta=" + url(hasta) + "&segmento=" + url(segmento)
             + "&landing=" + url(landing) + "&severidad=" + url(severidad) + "&estado=" + url(estado);
     String[][] tipos = {
@@ -146,6 +146,9 @@
                     </div>
                     <div class="col-action">
                         <button type="submit" class="primary">Generar reporte</button>
+                        <% if (error == null) { %>
+                        <a href="<%= request.getContextPath() %>/ReporteSupervisorServlet?tipo=<%= url(tipo) %><%= filtros %>" class="secondary">Descargar PDF</a>
+                        <% } %>
                     </div>
                 </div>
                 <p class="small form-note">Severidad aplica a los reportes de incidencias y de afectados. Estado aplica a incidencias (activas / restauradas o cerradas) y mantenimientos (programados o en ejecución / finalizados o cancelados). Estado general de la red y afectados muestran la situación actual, sin depender de las fechas.</p>
@@ -161,7 +164,7 @@
             <% if (error != null) { %>
             <div class="alert warn"><strong>Revisa las fechas</strong> <%= error %></div>
             <% } else if ("red".equals(tipo)) {
-                   // ===================== ESTADO GENERAL DE LA RED =====================
+                   
                    Map<String, Integer> segmentosPorEstado = (Map<String, Integer>) request.getAttribute("segmentosPorEstado");
                    Map<String, Integer> landingPorEstado = (Map<String, Integer>) request.getAttribute("landingPorEstado");
                    Map<String, Integer> incPorSeveridad = (Map<String, Integer>) request.getAttribute("incidenciasPorSeveridad");
@@ -269,7 +272,7 @@
             </section>
 
             <% } else if ("utilizacion".equals(tipo)) {
-                   // ===================== UTILIZACIÓN DE CAPACIDAD =====================
+                   
                    List<IndicadorMes> meses = (List<IndicadorMes>) request.getAttribute("meses");
                    List<UtilizacionSegmento> resumen = (List<UtilizacionSegmento>) request.getAttribute("resumenSegmentos");
                    List<UtilizacionSegmento> detalle = (List<UtilizacionSegmento>) request.getAttribute("detalle");
@@ -285,7 +288,7 @@
                    }
                    double promedio = meses.isEmpty() ? 0 : sumaMeses / meses.size();
 
-                   // nivel de cada segmento en el último mes del periodo y el de mayor crecimiento
+                   
                    String[] niveles = {"Normal", "Alta", "Crítica"};
                    String[] coloresNivel = {"#16a34a", "#f07a12", "#d92d20"};
                    int[] cantNivel = new int[3];
@@ -400,7 +403,7 @@
             </section>
 
             <% } else if ("afectados".equals(tipo)) {
-                   // ===================== SERVICIOS Y CLIENTES AFECTADOS =====================
+                   
                    List<ServicioAfectado> servicios = (List<ServicioAfectado>) request.getAttribute("serviciosAfectados");
                    List<ClienteAfectado> detalle = (List<ClienteAfectado>) request.getAttribute("detalle");
                    double[] afectados = (double[]) request.getAttribute("afectados");
@@ -504,7 +507,7 @@
             </section>
 
             <% } else if ("mantenimientos".equals(tipo)) {
-                   // ===================== MANTENIMIENTOS =====================
+                   
                    List<Mantenimiento> todos = (List<Mantenimiento>) request.getAttribute("todos");
                    List<Mantenimiento> detalle = (List<Mantenimiento>) request.getAttribute("detalle");
 
@@ -602,7 +605,7 @@
             </section>
 
             <% } else {
-                   // ===================== INCIDENCIAS (por defecto) =====================
+                   
                    int registradas = (Integer) request.getAttribute("registradas");
                    int activas = (Integer) request.getAttribute("activas");
                    Map<String, Integer> porSeveridad = (Map<String, Integer>) request.getAttribute("porSeveridad");

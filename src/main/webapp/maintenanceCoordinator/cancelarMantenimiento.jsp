@@ -26,7 +26,6 @@
     </main>
 </div>
 
-<!-- Confirmación para abandonar el registro (siempre visible en esta página) -->
 <div class="overlay" style="display: flex">
     <div class="modal">
         <h2>¿Cancelar el registro?</h2>

@@ -9,7 +9,6 @@ import beans.Servicio;
 import beans.UtilizacionHist;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -21,11 +20,8 @@ import java.util.Map;
 
 
 
-public class CapacidadDAO {
+public class CapacidadDAO extends BaseDao {
 
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
 
 
     private String ultimoError;
@@ -35,10 +31,6 @@ public class CapacidadDAO {
     }
 
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
 
 
@@ -85,17 +77,10 @@ public class CapacidadDAO {
     }
 
 
-    // Ocupación = (utilizada + reservada) / total, igual que Segmento.getPorcentajeOcupacion()
     private final String OCUPACION =
             "((seg.capacidad_utilizada + seg.capacidad_reservada) * 100 / seg.capacidad_total) ";
 
 
-    /*
-     * Lista de segmentos con filtros. El nivel (Normal, Alta, Crítica) se filtra en el SQL
-     * para que la paginación (LIMIT ?, ?) cuente bien las filas.
-     * porOcupacion: true = de mayor a menor ocupación; false = por código.
-     * pag: null = todas las filas.
-     */
     public List<Segmento> listarSegmentos(String buscar, String estado, String nivel,
                                          boolean porOcupacion, Paginacion pag) {
 
@@ -124,9 +109,8 @@ public class CapacidadDAO {
                 ? "ORDER BY " + OCUPACION + "DESC, seg.codigo_segmento"
                 : "ORDER BY seg.codigo_segmento";
 
-        try (Connection conn = conectar()) {
+        try (Connection conn = this.getConnection()) {
 
-            // Paginación: primero se cuenta el total y luego se piden solo las filas de la página
             if (pag != null) {
                 try (PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
                     asignarFiltrosSegmento(pstmt, buscar, estado);
@@ -154,7 +138,7 @@ public class CapacidadDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -162,7 +146,6 @@ public class CapacidadDAO {
     }
 
 
-    // Asigna los parámetros de buscar y estado; devuelve la posición del siguiente parámetro
     private int asignarFiltrosSegmento(PreparedStatement pstmt, String buscar, String estado) throws SQLException {
         int i = 1;
         if (buscar != null && !buscar.trim().isEmpty()) {
@@ -182,7 +165,7 @@ public class CapacidadDAO {
 
         String sql = SQL_SEGMENTO + "WHERE seg.codigo_segmento = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -193,7 +176,7 @@ public class CapacidadDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -206,7 +189,6 @@ public class CapacidadDAO {
     }
 
 
-    // De mayor a menor ocupación, paginado (RF12)
     public List<Segmento> listarPorOcupacion(String nivel, Paginacion pag) {
         return listarSegmentos(null, null, nivel, true, pag);
     }
@@ -222,7 +204,7 @@ public class CapacidadDAO {
                         "WHERE SEGMENTO_codigo_segmento IS NOT NULL " +
                         "ORDER BY SEGMENTO_codigo_segmento, fecha DESC";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -243,7 +225,7 @@ public class CapacidadDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -273,7 +255,7 @@ public class CapacidadDAO {
         }
         sql += "ORDER BY fecha DESC";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             int i = 1;
@@ -298,7 +280,7 @@ public class CapacidadDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -312,7 +294,6 @@ public class CapacidadDAO {
     }
 
 
-    // Rutas registradas con sus segmentos. pag: null = todas; si no, solo las de la página (LIMIT ?, ?)
     public List<Ruta> listarRutas(Paginacion pag) {
 
         Map<Integer, Ruta> rutas = new LinkedHashMap<>();
@@ -335,7 +316,7 @@ public class CapacidadDAO {
                         "INNER JOIN RUTA_has_SEGMENTO rhs ON rhs.SEGMENTO_codigo_segmento = seg.codigo_segmento " +
                         "ORDER BY rhs.RUTA_id_ruta, rhs.orden";
 
-        try (Connection conn = conectar()) {
+        try (Connection conn = this.getConnection()) {
 
             try (PreparedStatement pstmt = conn.prepareStatement(sqlRutas)) {
 
@@ -369,7 +350,7 @@ public class CapacidadDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -381,8 +362,6 @@ public class CapacidadDAO {
     }
 
 
-    // Pone cada segmento en el sentido del recorrido, para que la ruta quede encadenada
-    // (una ruta puede usar un segmento en sentido contrario al registrado)
     private void orientar(List<Segmento> segs) {
 
         if (segs.size() < 2) {
@@ -404,7 +383,7 @@ public class CapacidadDAO {
 
     public int contarRutas() {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM RUTA");
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -412,7 +391,7 @@ public class CapacidadDAO {
                 return rs.getInt(1);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -445,7 +424,6 @@ public class CapacidadDAO {
             boolean une = idOrigen != null && idOrigen.equals(r.getIdOrigen())
                     && idDestino != null && idDestino.equals(r.getIdDestino());
 
-            // La misma ruta sirve en sentido contrario (la fibra transmite en ambos sentidos)
             boolean uneAlReves = idOrigen != null && idOrigen.equals(r.getIdDestino())
                     && idDestino != null && idDestino.equals(r.getIdOrigen());
 
@@ -467,7 +445,6 @@ public class CapacidadDAO {
             }
         }
 
-        // Ninguna ruta registrada une esas estaciones: se arma una nueva con los segmentos
         if (mejor == null && idOrigen != null && idDestino != null && !idOrigen.equals(idDestino)) {
             mejor = buscarRutaNueva(idOrigen, idDestino);
         }
@@ -476,17 +453,10 @@ public class CapacidadDAO {
     }
 
 
-    /*
-     * Busca un camino de origen a destino usando los segmentos (búsqueda en anchura:
-     * el camino con menos segmentos), sin pasar por segmentos Fuera de servicio.
-     * Un segmento se puede recorrer en ambos sentidos.
-     * La ruta se devuelve sin guardar (id 0): se registra en RUTA al evaluar la solicitud.
-     */
     private Ruta buscarRutaNueva(String idOrigen, String idDestino) {
 
         List<Segmento> segmentos = listarSegmentos(null, null, null);
 
-        // estación -> segmento por el que se llegó a ella
         Map<String, Segmento> llegoPor = new HashMap<>();
         List<String> cola = new ArrayList<>();
 
@@ -499,7 +469,7 @@ public class CapacidadDAO {
                 if ("Fuera de servicio".equals(s.getEstado())) {
                     continue;
                 }
-                String otra = null;      // estación al otro extremo del segmento
+                String otra = null;
                 if (actual.equals(s.getIdOrigen())) {
                     otra = s.getIdDestino();
                 } else if (actual.equals(s.getIdDestino())) {
@@ -516,13 +486,12 @@ public class CapacidadDAO {
             return null;
         }
 
-        // Se reconstruye el camino desde el destino hacia el origen
         List<Segmento> camino = new ArrayList<>();
         String estacion = idDestino;
         while (llegoPor.get(estacion) != null) {
             Segmento s = llegoPor.get(estacion);
             if (!estacion.equals(s.getIdDestino())) {
-                s.invertir();      // se recorre en sentido contrario al registrado
+                s.invertir();
             }
             camino.add(0, s);
             estacion = s.getIdOrigen();
@@ -537,7 +506,6 @@ public class CapacidadDAO {
     }
 
 
-    // Código libre para una ruta nueva, por ejemplo RUTA-ARI-VAL-01
     private String codigoNuevaRuta(String idOrigen, String idDestino) {
 
         String base = "RUTA-" + parteCodigo(idOrigen) + "-" + parteCodigo(idDestino) + "-";
@@ -571,7 +539,7 @@ public class CapacidadDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int idRuta;
@@ -599,7 +567,7 @@ public class CapacidadDAO {
             conn.commit();
             return null;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             try {
@@ -626,24 +594,19 @@ public class CapacidadDAO {
 
         String sql = "UPDATE RUTA SET estado = ? WHERE id_ruta = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, estado);
             pstmt.setInt(2, idRuta);
             pstmt.executeUpdate();
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
 
 
-    /*
-     * Elimina una ruta aunque esté en uso:
-     *  - sus servicios se eliminan y su capacidad se libera en los segmentos de la ruta
-     *  - las solicitudes que la tenían como ruta propuesta quedan sin ruta (se recalcula al evaluar)
-     */
     public boolean borrarRuta(int idRuta) {
 
         Ruta ruta = obtenerRuta(idRuta);
@@ -655,10 +618,9 @@ public class CapacidadDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
-            // 1. Capacidad que ocupaban los servicios (los cancelados ya no ocupan)
             double ocupada = 0;
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "SELECT SUM(capacidad_contratada) FROM SERVICIO " +
@@ -685,21 +647,18 @@ public class CapacidadDAO {
                 }
             }
 
-            // 2. Servicios de la ruta
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "DELETE FROM SERVICIO WHERE RUTA_id_ruta = ?")) {
                 pstmt.setInt(1, idRuta);
                 pstmt.executeUpdate();
             }
 
-            // 3. Solicitudes que la proponían
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "UPDATE SOLICITUD_CAPACIDAD SET id_ruta_propuesta = NULL WHERE id_ruta_propuesta = ?")) {
                 pstmt.setInt(1, idRuta);
                 pstmt.executeUpdate();
             }
 
-            // 4. Segmentos de la ruta y la ruta
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "DELETE FROM RUTA_has_SEGMENTO WHERE RUTA_id_ruta = ?")) {
                 pstmt.setInt(1, idRuta);
@@ -715,7 +674,7 @@ public class CapacidadDAO {
             conn.commit();
             return true;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             try {
@@ -764,7 +723,7 @@ public class CapacidadDAO {
 
         String sql = SQL_SERVICIO + "WHERE s.estado <> 'Cancelado' ORDER BY s.id_servicio";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -772,7 +731,7 @@ public class CapacidadDAO {
                 lista.add(leerServicio(rs));
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -784,7 +743,7 @@ public class CapacidadDAO {
 
         String sql = SQL_SERVICIO + "WHERE s.id_servicio = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, idServicio);
@@ -795,7 +754,7 @@ public class CapacidadDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -810,7 +769,7 @@ public class CapacidadDAO {
 
         String sql = "SELECT id_cliente, razon_social, ruc, correo FROM CLIENTE ORDER BY razon_social";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -823,7 +782,7 @@ public class CapacidadDAO {
                 lista.add(c);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -831,7 +790,6 @@ public class CapacidadDAO {
     }
 
 
-    // Solo las Landing Stations operativas pueden ser origen o destino
     public List<LandingStation> listarLandingStations() {
 
         List<LandingStation> lista = new ArrayList<>();
@@ -840,7 +798,7 @@ public class CapacidadDAO {
                 "SELECT id_landing, nombre, ciudad, pais, estado FROM LANDING_STATION " +
                         "WHERE estado = 'Operativa' ORDER BY nombre";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -854,7 +812,7 @@ public class CapacidadDAO {
                 lista.add(ls);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 

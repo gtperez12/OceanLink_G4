@@ -14,7 +14,7 @@
 
     String error = (String) request.getAttribute("error");
 
-    // Valores previos (si se vuelve al formulario por un error)
+    
     String titulo = request.getParameter("titulo") == null ? "" : request.getParameter("titulo");
     String descripcion = request.getParameter("descripcion") == null ? "" : request.getParameter("descripcion");
     String severidad = request.getParameter("severidad") == null ? "" : request.getParameter("severidad");

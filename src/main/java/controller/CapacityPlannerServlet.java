@@ -253,8 +253,6 @@ public class CapacityPlannerServlet extends HttpServlet {
                 List<beans.UtilizacionHist> registros = segmento == null ? new ArrayList<>()
                         : capacidadDAO.listarHistorial(segmento.getCodigoSegmento(), desde, hasta);
 
-                // Los indicadores de la página usan todos los registros del periodo,
-                // por eso aquí la tabla se pagina sobre la lista ya cargada
                 Paginacion pagHist = new Paginacion(request.getParameter("pagina"));
                 pagHist.setTotalRegistros(registros.size());
                 pagHist.setUrl(armarUrl(request, "historial",
@@ -285,7 +283,6 @@ public class CapacityPlannerServlet extends HttpServlet {
 
             case "borrarRuta":
 
-                // Se elimina con el formulario (POST) de la ventana de confirmación
                 response.sendRedirect(request.getContextPath() + "/CapacityPlannerServlet?action=rutas");
                 break;
 
@@ -399,7 +396,6 @@ public class CapacityPlannerServlet extends HttpServlet {
 
                     Ruta ruta = capacidadDAO.calcularRuta(aEvaluar.getIdOrigen(), aEvaluar.getIdDestino());
 
-                    // Ruta nueva armada con los segmentos (id 0): primero se registra en RUTA
                     if (ruta != null && ruta.getIdRuta() == 0) {
                         List<String> codigos = new ArrayList<>();
                         for (Segmento s : ruta.getSegmentos()) {
@@ -671,7 +667,6 @@ public class CapacityPlannerServlet extends HttpServlet {
 
 
 
-    // Enlace a una acción con sus filtros (solo los que tienen valor)
     private String armarUrl(HttpServletRequest request, String action, String... filtros) throws IOException {
         String enlace = request.getContextPath() + "/CapacityPlannerServlet?action=" + action + "&";
         for (int i = 0; i + 1 < filtros.length; i += 2) {
@@ -683,12 +678,10 @@ public class CapacityPlannerServlet extends HttpServlet {
     }
 
 
-    // Mensaje para la siguiente vista
     private void mensaje(HttpServletRequest request, String nombre, String valor) {
         request.getSession().setAttribute(nombre, valor);
     }
 
-    // Lee un mensaje guardado en sesión y lo borra (se muestra una sola vez)
     private String leerMensaje(HttpServletRequest request, String nombre) {
         HttpSession session = request.getSession();
         String valor = (String) session.getAttribute(nombre);

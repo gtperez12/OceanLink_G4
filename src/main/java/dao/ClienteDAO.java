@@ -4,31 +4,17 @@ import beans.Cliente;
 import beans.Paginacion;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/*
- * Administrador: CRUD de clientes (tabla CLIENTE).
- * Los clientes registrados aquí aparecen en la lista de clientes del
- * Capacity Planner (Registrar solicitud) y en las demás vistas que los muestran.
- * Solo se elimina un cliente que no tiene solicitudes ni servicios.
- */
-public class ClienteDAO {
+public class ClienteDAO extends BaseDao {
 
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
 
     private String ultimoError;
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
     public String getUltimoError() {
         return ultimoError;
@@ -54,7 +40,6 @@ public class ClienteDAO {
     }
 
 
-    // buscar: razón social, RUC o correo | pag: null = todos
     public List<Cliente> listarClientes(String buscar, Paginacion pag) {
 
         List<Cliente> lista = new ArrayList<>();
@@ -66,7 +51,7 @@ public class ClienteDAO {
         }
         sql += "ORDER BY c.razon_social";
 
-        try (Connection conn = conectar()) {
+        try (Connection conn = this.getConnection()) {
 
             if (pag != null) {
                 try (PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
@@ -102,7 +87,7 @@ public class ClienteDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -112,7 +97,7 @@ public class ClienteDAO {
 
     public Cliente obtenerCliente(int idCliente) {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(SQL_CLIENTE + "WHERE c.id_cliente = ?")) {
 
             pstmt.setInt(1, idCliente);
@@ -122,7 +107,7 @@ public class ClienteDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -130,13 +115,12 @@ public class ClienteDAO {
     }
 
 
-    // ¿Otro cliente (distinto de idExcluido) ya usa ese valor en la columna? (ruc o correo)
     public boolean existe(String columna, String valor, int idExcluido) {
 
         String sql = "SELECT COUNT(*) FROM CLIENTE WHERE " + ("ruc".equals(columna) ? "ruc" : "correo")
                 + " = ? AND id_cliente <> ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, valor.trim());
@@ -145,19 +129,18 @@ public class ClienteDAO {
                 return rs.next() && rs.getInt(1) > 0;
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
     }
 
 
-    // Devuelve el id del cliente nuevo, o null si falla
     public Integer crearCliente(String razonSocial, String ruc, String correo, String telefono) {
 
         String sql = "INSERT INTO CLIENTE (razon_social, ruc, correo, telefono) VALUES (?, ?, ?, ?)";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
 
             pstmt.setString(1, razonSocial.trim());
@@ -172,7 +155,7 @@ public class ClienteDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
         }
@@ -185,7 +168,7 @@ public class ClienteDAO {
 
         String sql = "UPDATE CLIENTE SET razon_social = ?, ruc = ?, correo = ?, telefono = ? WHERE id_cliente = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, razonSocial.trim());
@@ -195,7 +178,7 @@ public class ClienteDAO {
             pstmt.setInt(5, idCliente);
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -203,7 +186,6 @@ public class ClienteDAO {
     }
 
 
-    // Solo se elimina si el cliente no tiene solicitudes ni servicios
     public boolean borrarCliente(int idCliente) {
 
         Cliente c = obtenerCliente(idCliente);
@@ -211,13 +193,13 @@ public class ClienteDAO {
             return false;
         }
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement("DELETE FROM CLIENTE WHERE id_cliente = ?")) {
 
             pstmt.setInt(1, idCliente);
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;

@@ -1,6 +1,5 @@
 package beans;
 
-// Cambio de estado de un mantenimiento (HIST_MANTENIMIENTO)
 public class HistorialMantenimiento {
 
     private int idHistorial;

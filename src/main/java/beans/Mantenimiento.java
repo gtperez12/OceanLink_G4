@@ -1,7 +1,5 @@
 package beans;
 
-// Mantenimiento programado o realizado (RF36). El elemento es el segmento
-// cuya columna MANTENIMIENTO_id_mantenimiento apunta a este mantenimiento.
 public class Mantenimiento {
 
     private String codigoMantenimiento;
@@ -14,12 +12,11 @@ public class Mantenimiento {
     private String codigoSegmento;
     private String tramo;
 
-    // Datos que usa el Maintenance Coordinator (detalle del mantenimiento)
-    private String descripcion;        // descripción de la actividad principal (plan)
-    private int idActividad;           // actividad principal (ACTIVIDAD_MANTENIMIENTO_id_actividad)
-    private String segmentos;          // segmentos asociados, separados por coma
-    private String landings;           // landing stations asociadas, separadas por coma
-    private String resultado;          // FINALIZACION_MANTENIMIENTO
+    private String descripcion;
+    private int idActividad;
+    private String segmentos;
+    private String landings;
+    private String resultado;
     private String resumenFinal;
     private String observacionFinal;
     private String fechaFin;
@@ -100,7 +97,6 @@ public class Mantenimiento {
         this.tramo = tramo;
     }
 
-    // "72:00:00" -> 72 (horas de duración estimada)
     public int getHorasEstimadas() {
         if (duracionEstimada == null || !duracionEstimada.contains(":")) {
             return 0;
@@ -108,7 +104,6 @@ public class Mantenimiento {
         return Integer.parseInt(duracionEstimada.substring(0, duracionEstimada.indexOf(":")));
     }
 
-    // Pendiente = todavía no termina (Programado o En ejecución)
     public boolean isPendiente() {
         return "Programado".equals(estado) || "En ejecución".equals(estado);
     }
@@ -184,12 +179,10 @@ public class Mantenimiento {
         this.estadoServicios = estadoServicios;
     }
 
-    // Solo un mantenimiento Programado se puede editar, iniciar o cancelar
     public boolean isProgramado() {
         return "Programado".equals(estado);
     }
 
-    // Solo un mantenimiento En ejecución puede registrar actividades y finalizarse
     public boolean isEnEjecucion() {
         return "En ejecución".equals(estado);
     }

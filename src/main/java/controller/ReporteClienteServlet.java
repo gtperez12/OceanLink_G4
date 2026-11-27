@@ -38,7 +38,6 @@ public class ReporteClienteServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request,
                          HttpServletResponse response)
             throws ServletException, IOException {
-    //Verificacion de admin
         HttpSession sesion = request.getSession(false);
 
         Usuario usuario = sesion == null ? null
@@ -51,15 +50,12 @@ public class ReporteClienteServlet extends HttpServlet {
             return;
         }
 
-        //Obtiene clientes
         ClienteDAO dao = new ClienteDAO();
         List<Cliente> clientes = dao.listarClientes(null, null);
 
-        //Descarga
         response.setContentType("application/pdf");
         response.setHeader("Content-Disposition",
                 "attachment; filename=\"Reporte_Clientes_OCEANLINK.pdf\"");
-        //Doc
         Document documento = new Document(PageSize.A4.rotate(),
                 30, 30, 35, 35);
 
@@ -121,7 +117,6 @@ public class ReporteClienteServlet extends HttpServlet {
             solicitudes.setSpacingAfter(18);
             documento.add(solicitudes);
 
-            // Tabla
             PdfPTable tabla = new PdfPTable(7);
             tabla.setWidthPercentage(100);
             tabla.setWidths(new float[]{

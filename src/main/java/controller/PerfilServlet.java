@@ -16,17 +16,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-/*
- * Perfil de cualquier rol: ver y editar nombre, apellidos, correo y foto.
- *   GET  (sin action)   -> vista del perfil
- *   GET  action=foto    -> imagen de la foto del usuario (se guarda en USUARIO.foto)
- *   POST action=actualizar (formulario multipart/form-data para subir la foto)
- */
 @WebServlet(name = "PerfilServlet", value = "/PerfilServlet", loadOnStartup = 4)
 @MultipartConfig(maxFileSize = 2 * 1024 * 1024, maxRequestSize = 3 * 1024 * 1024)
 public class PerfilServlet extends HttpServlet {
 
-    // Carpeta (menú y estilos) de cada rol: 1 Admin, 2 CP, 3 NO, 4 MC, 5 Supervisor
     static final String[] CARPETAS = {"admin", "capacityPlanner", "networkOperator", "maintenanceCoordinator", "supervisor"};
     static final String[] ESTILOS = {"admin.css", "capacityPlanner.css", "networkOperator.css", "mantenimiento.css", "supervisor.css"};
 
@@ -103,7 +96,6 @@ public class PerfilServlet extends HttpServlet {
             correo = request.getParameter("correo");
             foto = request.getPart("foto");
         } catch (IllegalStateException e) {
-            // la imagen pasa el tamaño máximo (@MultipartConfig)
             request.getSession().setAttribute("msg", "fotoPesada");
             response.sendRedirect(request.getContextPath() + "/PerfilServlet");
             return;
@@ -138,7 +130,6 @@ public class PerfilServlet extends HttpServlet {
         }
 
         if (error == null && hayFoto) {
-            // Se lee la imagen subida en bloques de 8 KB
             ByteArrayOutputStream salida = new ByteArrayOutputStream();
             try (InputStream in = foto.getInputStream()) {
                 byte[] bloque = new byte[8192];
@@ -166,7 +157,6 @@ public class PerfilServlet extends HttpServlet {
             return;
         }
 
-        // Se actualiza el usuario de la sesión para que la barra superior muestre los cambios
         Usuario nuevo = dao.obtenerUsuarioPorDni(dni);
         nuevo.setTieneFoto(dao.tieneFoto(dni));
         request.getSession().setAttribute("usuarioSesion", nuevo);

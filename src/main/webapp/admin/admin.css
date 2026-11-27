@@ -1,6 +1,3 @@
-/* =====================================================================
-   OceanLink - Panel del Administrador (mismo diseño que el Network Operator y el Capacity Planner)
-   ===================================================================== */
 
 :root {
     --navy: #0f2a5c;
@@ -48,9 +45,6 @@ a {
     outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------------
-   Barra superior
-   --------------------------------------------------------------------- */
 .navbar {
     position: sticky;
     top: 0;
@@ -104,9 +98,6 @@ a {
     color: var(--muted);
 }
 
-/* ---------------------------------------------------------------------
-   Estructura: menú lateral + contenido
-   --------------------------------------------------------------------- */
 .layout {
     display: flex;
     min-height: calc(100vh - var(--nav-h));
@@ -172,9 +163,6 @@ a {
     max-width: 1280px;
 }
 
-/* ---------------------------------------------------------------------
-   Encabezado de cada página
-   --------------------------------------------------------------------- */
 .breadcrumb {
     display: flex;
     align-items: center;
@@ -217,9 +205,6 @@ a {
     color: var(--muted);
 }
 
-/* ---------------------------------------------------------------------
-   Tarjetas
-   --------------------------------------------------------------------- */
 .card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -242,9 +227,6 @@ a {
     color: var(--navy);
 }
 
-/* ---------------------------------------------------------------------
-   Botones (sirven en <button> y en <a>)
-   --------------------------------------------------------------------- */
 .primary,
 .secondary,
 .ghost,
@@ -346,9 +328,6 @@ button:disabled:hover {
     height: 16px;
 }
 
-/* ---------------------------------------------------------------------
-   Formularios
-   --------------------------------------------------------------------- */
 .row {
     display: flex;
     gap: 20px;
@@ -444,9 +423,6 @@ legend {
     border-top: 1px solid var(--border);
 }
 
-/* ---------------------------------------------------------------------
-   Tablas
-   --------------------------------------------------------------------- */
 .table-wrap {
     overflow-x: auto;
 }
@@ -502,9 +478,6 @@ legend {
     margin: 14px 0 0;
 }
 
-/* ---------------------------------------------------------------------
-   Estados (badges)
-   --------------------------------------------------------------------- */
 .badge {
     display: inline-block;
     padding: 3px 10px;
@@ -536,10 +509,6 @@ legend {
     color: var(--muted);
 }
 
-/* ---------------------------------------------------------------------
-   Barra de utilización de capacidad
-   <80% normal | 80-95% alta | >95% crítica
-   --------------------------------------------------------------------- */
 .usage {
     display: flex;
     align-items: center;
@@ -575,9 +544,6 @@ legend {
 
 .usage.critica .usage-value { color: var(--bad); }
 
-/* ---------------------------------------------------------------------
-   Mensaje de éxito (usuario creado)
-   --------------------------------------------------------------------- */
 .success {
     max-width: 560px;
     margin: 20px auto;
@@ -641,9 +607,6 @@ legend {
     justify-content: center;
 }
 
-/* ---------------------------------------------------------------------
-   Ventana de confirmación para eliminar
-   --------------------------------------------------------------------- */
 .modal {
     border: none;
     border-radius: 10px;
@@ -673,9 +636,6 @@ legend {
     justify-content: flex-end;
 }
 
-/* ---------------------------------------------------------------------
-   Pantallas pequeñas
-   --------------------------------------------------------------------- */
 @media (max-width: 900px) {
     .layout {
         flex-direction: column;
@@ -735,17 +695,11 @@ legend {
     }
 }
 
-/* =====================================================================
-   COMPONENTES PROPIOS DEL CAPACITY PLANNER
-   ===================================================================== */
 
 .content {
     max-width: 1360px;
 }
 
-/* ---------------------------------------------------------------------
-   Tarjetas de resumen (capacidad total, utilizada, reservada, disponible)
-   --------------------------------------------------------------------- */
 .stats {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -799,7 +753,6 @@ legend {
 .stat.warn .stat-value { color: #a87b00; }
 .stat.bad .stat-value  { color: var(--bad); }
 
-/* Tarjeta de resumen que también funciona como filtro */
 a.stat {
     text-decoration: none;
     transition: box-shadow .15s;
@@ -815,9 +768,6 @@ a.stat.selected {
     outline-offset: -1px;
 }
 
-/* ---------------------------------------------------------------------
-   Mensajes
-   --------------------------------------------------------------------- */
 .alert {
     padding: 12px 16px;
     border-radius: 6px;
@@ -835,9 +785,6 @@ a.stat.selected {
 .alert.error { background: var(--bad-bg);  color: var(--bad);  border: 1px solid #f1b5ae; }
 .alert.ok    { background: var(--ok-bg);   color: var(--ok);   border: 1px solid #a9e2bb; }
 
-/* ---------------------------------------------------------------------
-   Dos columnas: contenido principal + panel lateral
-   --------------------------------------------------------------------- */
 .split {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
@@ -853,7 +800,6 @@ a.stat.selected {
     grid-template-columns: 1fr 1fr;
 }
 
-/* Lista "etiqueta : valor" */
 .kv {
     margin: 0;
 }
@@ -885,7 +831,6 @@ a.stat.selected {
 .kv dd.ok  { color: var(--ok); }
 .kv dd.bad { color: var(--bad); }
 
-/* Encabezado de un registro (código, estado, fechas) */
 .record-head {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -902,9 +847,6 @@ a.stat.selected {
     color: var(--navy);
 }
 
-/* ---------------------------------------------------------------------
-   Línea de la ruta: estaciones unidas por segmentos
-   --------------------------------------------------------------------- */
 .route-title {
     margin: 0 0 4px;
     font-size: 16px;
@@ -958,9 +900,6 @@ a.stat.selected {
     color: var(--muted);
 }
 
-/* ---------------------------------------------------------------------
-   Botones de evaluación (aprobar / pendiente)
-   --------------------------------------------------------------------- */
 .actions-stack {
     display: flex;
     flex-direction: column;
@@ -1000,7 +939,6 @@ a.stat.selected {
     opacity: 1;
 }
 
-/* Campo numérico dentro de una tabla (capacidad a reservar) */
 .table input.input-sm {
     width: 110px;
     height: 34px;
@@ -1009,14 +947,10 @@ a.stat.selected {
     text-align: right;
 }
 
-/* Contador de caracteres o pie de un formulario */
 .form-note {
     margin: 16px 0 0;
 }
 
-/* ---------------------------------------------------------------------
-   Historial de estados (línea de tiempo vertical)
-   --------------------------------------------------------------------- */
 .timeline-v {
     list-style: none;
     margin: 0;
@@ -1071,9 +1005,6 @@ a.stat.selected {
     color: var(--muted);
 }
 
-/* ---------------------------------------------------------------------
-   Gráfico del historial y tendencias
-   --------------------------------------------------------------------- */
 .chart-box {
     position: relative;
     height: 300px;
@@ -1092,9 +1023,6 @@ a.stat.selected {
     resize: vertical;
 }
 
-/* ---------------------------------------------------------------------
-   Pantallas medianas y pequeñas
-   --------------------------------------------------------------------- */
 @media (max-width: 1150px) {
     .stats {
         grid-template-columns: repeat(2, 1fr);
@@ -1123,7 +1051,6 @@ a.stat.selected {
     }
 }
 
-/* Celdas que no deben partirse en varias líneas */
 .table td.tramo {
     white-space: nowrap;
 }
@@ -1132,7 +1059,6 @@ a.stat.selected {
     white-space: nowrap;
 }
 
-/* Las unidades van en el título de la tarjeta; columnas más compactas */
 .table th,
 .table td {
     padding-left: 10px;
@@ -1174,16 +1100,10 @@ a.stat.selected {
     }
 }
 
-/* Barras de uso más cortas en tablas dentro de columnas angostas */
 .split .usage {
     min-width: 120px;
 }
 
-/* ---------------------------------------------------------------------
-   Ventanas de confirmación SIN JavaScript
-   Se abren con un enlace href="#idVentana" (selector :target)
-   y se cierran con un enlace href="#".
-   --------------------------------------------------------------------- */
 .overlay {
     display: none;
     position: fixed;
@@ -1211,11 +1131,7 @@ a.stat.selected {
     text-decoration: none;
 }
 
-/* =====================================================================
-   COMPONENTES PROPIOS DEL NETWORK OPERATOR
-   ===================================================================== */
 
-/* Títulos de grupo en el menú lateral */
 .menu-label {
     padding: 14px 14px 4px;
     font-size: 11px;
@@ -1229,7 +1145,6 @@ a.stat.selected {
     padding-top: 0;
 }
 
-/* Severidad "Alta" (entre amarillo y rojo) */
 .badge.orange {
     background: #ffe6d1;
     color: #a3480b;
@@ -1238,14 +1153,10 @@ a.stat.selected {
 .stat.orange { border-top-color: #e0700f; }
 .stat.orange .stat-value { color: #a3480b; }
 
-/* Cinco tarjetas de resumen (incidencias por severidad) */
 .stats.cols-5 {
     grid-template-columns: repeat(5, 1fr);
 }
 
-/* ---------------------------------------------------------------------
-   Pasos de un formulario (Registrar incidencia → Confirmación)
-   --------------------------------------------------------------------- */
 .wizard {
     display: flex;
     list-style: none;
@@ -1284,9 +1195,6 @@ a.stat.selected {
 .wizard li.current      { border-color: var(--blue); color: var(--navy); font-weight: 600; }
 .wizard li.current span { background: var(--blue); color: #fff; }
 
-/* ---------------------------------------------------------------------
-   Flujo de estados de una incidencia (horizontal)
-   --------------------------------------------------------------------- */
 .flow {
     display: flex;
     list-style: none;
@@ -1342,9 +1250,6 @@ a.stat.selected {
     color: var(--muted);
 }
 
-/* ---------------------------------------------------------------------
-   Encabezado de una incidencia o un segmento
-   --------------------------------------------------------------------- */
 .record-title {
     margin: 2px 0 4px;
     font-size: 18px;
@@ -1370,7 +1275,6 @@ a.stat.selected {
     margin-bottom: 4px;
 }
 
-/* Etiquetas de infraestructura (segmentos, estaciones) */
 .chips {
     display: flex;
     flex-wrap: wrap;
@@ -1399,7 +1303,6 @@ a.chip:hover {
     color: var(--muted);
 }
 
-/* Formulario destacado dentro de una tarjeta (actualizar estado) */
 .panel-form {
     margin-top: 20px;
     padding: 18px 20px;
@@ -1414,7 +1317,6 @@ a.chip:hover {
     color: var(--navy);
 }
 
-/* Tabla con casillas para elegir segmentos */
 .table td.check,
 .table th.check {
     width: 44px;
@@ -1453,7 +1355,6 @@ a.chip:hover {
     color: var(--bad);
 }
 
-/* Celda de observaciones: texto largo en varias líneas */
 .table td.obs {
     min-width: 260px;
     color: var(--text);
@@ -1517,9 +1418,6 @@ a.chip:hover {
 }
 
 
-/* ---------------------------------------------------------------------
-   Paginación de tablas
-   --------------------------------------------------------------------- */
 .pagination {
     display: flex;
     align-items: center;
@@ -1575,9 +1473,6 @@ a.chip:hover {
 }
 
 
-/* ---------------------------------------------------------------------
-   Paginación en el servidor (paginacion.jsp, compartida por todos los roles)
-   --------------------------------------------------------------------- */
 .pagination {
     display: flex;
     justify-content: space-between;
@@ -1622,7 +1517,6 @@ a.chip:hover {
     color: #b3bccb;
 }
 
-/* "Volver" como botón (reenvía el formulario sin JavaScript) */
 button.back-link {
     background: none;
     border: none;
@@ -1633,9 +1527,6 @@ button.back-link {
     cursor: pointer;
 }
 
-/* =====================================================
-   Perfil del usuario (foto en la barra superior y vista Mi perfil)
-   ===================================================== */
 a.user-profile {
     text-decoration: none;
     color: inherit;

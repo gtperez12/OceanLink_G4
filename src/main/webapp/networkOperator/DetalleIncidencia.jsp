@@ -33,7 +33,7 @@
     boolean abierta = !"Servicio restaurado".equals(estado) && !"Cerrada".equals(estado);
     boolean puedeRestaurar = "En reparación".equals(estado);
 
-    // Situación de los servicios según el estado de los segmentos
+    
     boolean hayCorte = false;
     for (Segmento s : segmentosInc) {
         if ("Fuera de servicio".equals(s.getEstado())) hayCorte = true;
@@ -42,7 +42,7 @@
     String situacionCliente = !abierta ? "Restablecido" : (hayCorte ? "Sin servicio" : "Afectado");
     String claseSituacion = !abierta ? "green" : (hayCorte ? "red" : "yellow");
 
-    // Fecha de cada estado del flujo (tomada del historial)
+    
     String[] flujo = IncidenciaDAO.FLUJO;
     int posicionActual = java.util.Arrays.asList(flujo).indexOf(estado);
 
@@ -163,7 +163,6 @@
             </ol>
 
             <% if (!"Cerrada".equals(estado)) { %>
-            <!-- UPDATE: estado, severidad y observación -->
             <form class="panel-form" method="post" action="<%= servlet %>?action=actualizar">
                 <input type="hidden" name="codigo" value="<%= inc.getCodigoIncidencia() %>">
 
@@ -312,7 +311,6 @@
     </main>
 </div>
 
-<!-- Confirmación para eliminar (se abre con el enlace #dialogoEliminar, sin JavaScript) -->
 <div id="dialogoEliminar" class="overlay">
     <div class="modal">
         <h2>¿Eliminar la incidencia <%= inc.getCodigoIncidencia() %>?</h2>
@@ -325,7 +323,6 @@
 </div>
 
 <% if (puedeRestaurar) { %>
-<!-- RF22. Restauración del servicio -->
 <div id="dialogoRestauracion" class="overlay">
     <div class="modal" style="width: min(560px, 94vw)">
         <form method="post" action="<%= servlet %>?action=restaurar">

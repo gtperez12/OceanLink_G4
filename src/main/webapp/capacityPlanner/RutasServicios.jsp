@@ -218,7 +218,6 @@
     </main>
 </div>
 
-<%-- Confirmación para eliminar cada ruta (se abre con el enlace #eliminarRuta..., sin JavaScript) --%>
 <% for (Ruta r : rutas) { %>
 <div id="eliminarRuta<%= r.getIdRuta() %>" class="overlay"><div class="modal">
     <form method="post" action="<%= servlet %>">

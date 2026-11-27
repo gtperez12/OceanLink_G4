@@ -1,6 +1,4 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- Fila de la tabla de mantenimientos (se repite en Dashboard, Mantenimientos, Detalle del segmento y Reportes).
-     Usa la variable "m" (beans.Mantenimiento) del for de la página que la incluye. --%>
                         <tr>
                             <td class="cell-main"><%= m.getCodigoMantenimiento() %></td>
                             <td>

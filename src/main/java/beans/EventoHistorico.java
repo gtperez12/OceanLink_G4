@@ -1,6 +1,5 @@
 package beans;
 
-// Evento del historial (incidencia o mantenimiento) para la vista Históricos (RF39)
 public class EventoHistorico {
 
     private String fecha;

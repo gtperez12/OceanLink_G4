@@ -18,7 +18,7 @@
     Usuario sesion = (Usuario) session.getAttribute("usuarioSesion");
     int dniSesion = sesion == null ? -1 : sesion.getDniUsuario();
 
-    // Mensaje que dejó el Servlet en sesión: se muestra una sola vez y se borra (F5 no lo repite)
+    
     String msg = (String) session.getAttribute("msg");
     session.removeAttribute("msg");
     String idMsg = session.getAttribute("idMsg") == null ? "" : (String) session.getAttribute("idMsg");
@@ -44,6 +44,10 @@
                 <h1>Gestión de usuarios</h1>
                 <p class="small">Cuentas de acceso a OceanLink y el rol con el que trabaja cada persona.</p>
             </div>
+            <a class="ghost"
+               href="<%= request.getContextPath() %>/ReporteUsuarioServlet">
+                Descargar PDF
+            </a>
             <a class="primary" href="<%= servlet %>?action=formCrear">Nuevo usuario</a>
         </div>
 
@@ -162,7 +166,6 @@
     </main>
 </div>
 
-<%-- Confirmaciones (se abren con los enlaces #estado... y #eliminar..., sin JavaScript) --%>
 <% for (Usuario u : listaUsuarios) {
     if (u.getDniUsuario() == dniSesion) continue;
     boolean activo = "Activo".equals(u.getEstado());

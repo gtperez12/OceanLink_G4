@@ -69,7 +69,6 @@ public class Ruta {
         return segmentos == null || segmentos.isEmpty() ? null : segmentos.get(segmentos.size() - 1).getIdDestino();
     }
 
-    // "Lurín → Máncora → Salinas"
     public String getRecorrido() {
         if (segmentos == null || segmentos.isEmpty()) {
             return "";
@@ -81,7 +80,6 @@ public class Ruta {
         return sb.toString();
     }
 
-    // "Lurín → Salinas"
     public String getTramo() {
         if (segmentos == null || segmentos.isEmpty()) {
             return "";
@@ -90,7 +88,6 @@ public class Ruta {
                 + nombreCorto(segmentos.get(segmentos.size() - 1).getNombreDestino());
     }
 
-    // La capacidad de una ruta la limita su segmento con menos disponible
     public double getCapacidadDisponible() {
         if (segmentos == null) {
             return 0;
@@ -104,7 +101,6 @@ public class Ruta {
         return minimo < 0 ? 0 : minimo;
     }
 
-    // Segmento con menos capacidad disponible (cuello de botella)
     public Segmento getSegmentoMasCargado() {
         Segmento cuello = null;
         if (segmentos == null) {

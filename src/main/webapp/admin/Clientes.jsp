@@ -13,7 +13,7 @@
     String servlet = request.getContextPath() + "/ClienteServlet";
     String listar = servlet + "?action=lista";
 
-    // Mensaje que dejó el Servlet en sesión: se muestra una sola vez y se borra (F5 no lo repite)
+    
     String msg = (String) session.getAttribute("msg");
     session.removeAttribute("msg");
 %>
@@ -123,7 +123,6 @@
     </main>
 </div>
 
-<%-- Confirmación para eliminar (se abre con el enlace #eliminar..., sin JavaScript) --%>
 <% for (Cliente c : clientes) {
     if (c.getCantidadSolicitudes() > 0 || c.getCantidadServicios() > 0) continue; %>
 <div id="eliminar<%= c.getIdCliente() %>" class="overlay">

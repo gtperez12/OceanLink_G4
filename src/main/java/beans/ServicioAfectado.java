@@ -115,7 +115,6 @@ public class ServicioAfectado {
         this.tramosFueraServicio = tramosFueraServicio;
     }
 
-    // Interrumpido si algún segmento de la ruta está Fuera de servicio; si no, Degradado
     public String getSituacion() {
         return tramosFueraServicio > 0 ? "Interrumpido" : "Degradado";
     }

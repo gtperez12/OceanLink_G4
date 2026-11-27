@@ -1,6 +1,5 @@
 package beans;
 
-// Resumen de la utilización histórica de un segmento en un periodo
 public class UtilizacionSegmento {
 
     private String codigoSegmento;
@@ -14,7 +13,6 @@ public class UtilizacionSegmento {
     public UtilizacionSegmento() {
     }
 
-    // Toma en cuenta un registro mensual de UTILIZACION_HIST
     public void agregar(UtilizacionHist u) {
         double porcentaje = u.getCapacidadTotal() > 0
                 ? u.getCapacidadUtilizada() * 100.0 / u.getCapacidadTotal()
@@ -31,7 +29,6 @@ public class UtilizacionSegmento {
         }
     }
 
-    // Puntos porcentuales que subió o bajó entre el primer y el último mes
     public double getVariacion() {
         return porcentajeFinal - porcentajeInicial;
     }

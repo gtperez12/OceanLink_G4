@@ -1,6 +1,5 @@
 package beans;
 
-// Indicadores de un mes (RF39): utilización de la red, segmentos >= 80%, incidencias y mantenimientos
 public class IndicadorMes {
 
     private String mes;
@@ -61,7 +60,6 @@ public class IndicadorMes {
         this.mantenimientos = mantenimientos;
     }
 
-    // Porcentaje de la capacidad total de la red utilizada en el mes
     public double getPorcentajeUso() {
         if (capacidadTotal <= 0) {
             return 0;

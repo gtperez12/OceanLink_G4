@@ -17,9 +17,9 @@ public class Segmento {
     private String paisDestino;
     private int cantidadServicios;
     private int incidenciasAbiertas;
-    private String codigoMantenimiento;   // último mantenimiento asignado (Maintenance Coordinator)
+    private String codigoMantenimiento;
     private String estadoMantenimiento;
-    private int dependencias;            // registros que la usan (rutas, incidencias...)
+    private int dependencias;
 
     public Segmento() {
     }
@@ -144,12 +144,10 @@ public class Segmento {
         this.incidenciasAbiertas = incidenciasAbiertas;
     }
 
-    // Capacidad disponible = total - utilizada - reservada
     public double getCapacidadDisponible() {
         return capacidadTotal - capacidadUtilizada - capacidadReservada;
     }
 
-    // Tramo con el nombre corto de las estaciones: "Lurín → Máncora"
     public String getTramo() {
         return nombreCorto(nombreOrigen) + " → " + nombreCorto(nombreDestino);
     }
@@ -158,7 +156,6 @@ public class Segmento {
         return nombreEstacion == null ? "" : nombreEstacion.replace("Estación ", "");
     }
 
-    // Porcentaje de uso del segmento
     public double getPorcentajeUso() {
         if (capacidadTotal <= 0) {
             return 0;
@@ -166,8 +163,6 @@ public class Segmento {
         return capacidadUtilizada * 100.0 / capacidadTotal;
     }
 
-    // Ocupación = (utilizada + reservada) / total. Lo reservado ya no está
-    // disponible para nuevas solicitudes, por eso cuenta para las alertas (RF12)
     public double getPorcentajeOcupacion() {
         if (capacidadTotal <= 0) {
             return 0;
@@ -175,7 +170,6 @@ public class Segmento {
         return (capacidadUtilizada + capacidadReservada) * 100.0 / capacidadTotal;
     }
 
-    // Nivel de alerta: menor a 80% Normal, 80%-95% Alta, mayor a 95% Crítica
     public String getNivelUso() {
         double porcentaje = getPorcentajeOcupacion();
         if (porcentaje > 95) {

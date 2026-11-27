@@ -30,7 +30,7 @@
         if (!clientesDistintos.contains(sa.getIdCliente())) clientesDistintos.add(sa.getIdCliente());
     }
 
-    // Impacto del segmento sobre los servicios que lo usan
+    
     String impacto = "Sin impacto";
     String claseImpacto = "green";
     if ("Fuera de servicio".equals(seg.getEstado())) {

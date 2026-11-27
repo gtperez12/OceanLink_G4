@@ -9,7 +9,7 @@
     List<Segmento> segmentos = (List<Segmento>) request.getAttribute("segmentos");
     if (segmentos == null) segmentos = new ArrayList<>();
 
-    // Del más reciente al más antiguo
+    
     List<UtilizacionHist> registros = (List<UtilizacionHist>) request.getAttribute("registros");
     if (registros == null) registros = new ArrayList<>();
 
@@ -20,7 +20,7 @@
 
     String servlet = request.getContextPath() + "/CapacityPlannerServlet";
 
-    // Indicadores del periodo
+    
     UtilizacionHist maximo = null;
     double suma = 0;
     int mesesAlta = 0;
@@ -147,7 +147,7 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <% // solo las filas de la página actual (la variación usa el mes siguiente de la lista)
+                    <% 
                        for (int i = paginacion.getInicio(); i < paginacion.getFin(); i++) {
                         UtilizacionHist u = registros.get(i);
                         Double var = null;

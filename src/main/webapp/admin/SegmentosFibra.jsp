@@ -20,13 +20,13 @@
     String servlet = request.getContextPath() + "/SegmentoServlet";
     String listar = servlet + "?action=lista";
 
-    // Mensaje que dejó el Servlet en sesión: se muestra una sola vez y se borra (F5 no lo repite)
+    
     String msg = (String) session.getAttribute("msg");
     session.removeAttribute("msg");
     String idMsg = session.getAttribute("idMsg") == null ? "" : (String) session.getAttribute("idMsg");
     session.removeAttribute("idMsg");
 
-    // estado, clase de la tarjeta, texto
+    
     String[][] tarjetas = {
             {"Operativo", "ok", "Funcionan con normalidad"},
             {"Degradado", "warn", "Rendimiento afectado"},
@@ -56,6 +56,10 @@
                 <p class="small">Tramos de cable submarino entre dos Landing Stations y su capacidad.
                     Red: <%= numero(capacidadRed[0]) %> Gbps · <%= decimal(ocupacionRed) %>% ocupada.</p>
             </div>
+              <a class="ghost"
+                   href="<%= request.getContextPath() %>/ReporteSegmentoServlet">
+                    Descargar PDF
+                </a>
             <a class="primary" href="<%= servlet %>?action=formCrear">Nuevo segmento</a>
         </div>
 
@@ -190,7 +194,6 @@
     </main>
 </div>
 
-<%-- Confirmación para eliminar (se abre con el enlace #eliminar-..., sin JavaScript) --%>
 <% for (Segmento s : segmentos) {
     if (s.getDependencias() > 0) continue; %>
 <div id="eliminar-<%= s.getCodigoSegmento() %>" class="overlay">

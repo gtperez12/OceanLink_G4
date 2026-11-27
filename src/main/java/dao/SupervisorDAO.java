@@ -13,7 +13,6 @@ import beans.ServicioAfectado;
 import beans.UtilizacionHist;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -23,46 +22,23 @@ import java.util.List;
 import java.util.Map;
 
 
-/*
- * Consultas del rol Supervisor (RF32 - RF39).
- * El Supervisor solo consulta: aquí no hay INSERT, UPDATE ni DELETE.
- *
- * Los listados largos se paginan en el servidor: si se recibe un objeto Paginacion,
- * primero se cuenta el total con SELECT COUNT(*) y luego se agrega "LIMIT ?, ?".
- * Si se recibe null, se devuelven todas las filas (por ejemplo, para los totales de un reporte).
- */
-public class SupervisorDAO {
-
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
+public class SupervisorDAO extends BaseDao {
 
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
 
-    // =====================================================
-    // Condiciones que se repiten en varias consultas
-    // =====================================================
 
-    // Incidencia activa: aún no tiene el servicio restaurado ni está cerrada
+
     private final String INCIDENCIA_ACTIVA = "i.estado NOT IN ('Cerrada', 'Servicio restaurado') ";
 
-    // Ocupación = (utilizada + reservada) / total, igual que Segmento.getPorcentajeOcupacion()
-    // (es la misma regla que usa el Capacity Planner para las alertas de RF12)
     private final String OCUPACION =
             "((seg.capacidad_utilizada + seg.capacidad_reservada) * 100 / seg.capacidad_total) ";
 
-    // Cantidad de segmentos Fuera de servicio en la ruta del servicio "s" (> 0 = Interrumpido)
     private final String TRAMOS_FUERA_SERVICIO =
             "(SELECT COUNT(*) FROM RUTA_has_SEGMENTO x " +
                     "INNER JOIN SEGMENTO y ON x.SEGMENTO_codigo_segmento = y.codigo_segmento " +
                     "WHERE x.RUTA_id_ruta = s.RUTA_id_ruta AND y.estado = 'Fuera de servicio') ";
 
-    // Incidencias activas del segmento "seg" (columna de INCIDENCIA o tabla INCIDENCIA_SEGMENTO)
     private final String INCIDENCIAS_ACTIVAS_SEGMENTO =
             "(SELECT COUNT(*) FROM INCIDENCIA i " +
                     "WHERE " + INCIDENCIA_ACTIVA +
@@ -70,7 +46,6 @@ public class SupervisorDAO {
                     "OR i.codigo_incidencia IN (SELECT isg.codigo_incidencia FROM INCIDENCIA_SEGMENTO isg " +
                     "WHERE isg.codigo_segmento = seg.codigo_segmento))) ";
 
-    // Servicios activos que pasan por algún segmento de la incidencia "i"
     private final String SERVICIOS_DE_INCIDENCIA =
             "(SELECT COUNT(DISTINCT s.id_servicio) FROM SERVICIO s " +
                     "INNER JOIN RUTA_has_SEGMENTO rhs ON rhs.RUTA_id_ruta = s.RUTA_id_ruta " +
@@ -88,12 +63,10 @@ public class SupervisorDAO {
         return valor != null && valor.matches("\\d{4}-\\d{2}-\\d{2}");
     }
 
-    // "Estación Lurín" -> "Lurín"
     private String nombreCorto(String nombreEstacion) {
         return nombreEstacion == null ? "" : nombreEstacion.replace("Estación ", "");
     }
 
-    // Asigna los parámetros (todos texto) y, si hay paginación, los dos de LIMIT ?, ?
     private void asignar(PreparedStatement pstmt, List<String> params, Paginacion pag) throws SQLException {
         int i = 1;
         for (String p : params) {
@@ -105,15 +78,13 @@ public class SupervisorDAO {
         }
     }
 
-    // Cuenta las filas que devolvería una consulta (para la paginación)
     private int contarFilas(String sql, List<String> params) {
         return contar("SELECT COUNT(*) FROM (" + sql + ") AS t", params);
     }
 
-    // Ejecuta un SELECT que devuelve un solo número
     private int contar(String sql, List<String> params) {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, null);
@@ -124,19 +95,18 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
         return 0;
     }
 
-    // Ejecuta un "SELECT columna, COUNT(*) ... GROUP BY columna" y lo guarda en un mapa
     private Map<String, Integer> contarPorGrupo(String sql, List<String> params) {
 
         Map<String, Integer> mapa = new LinkedHashMap<>();
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, null);
@@ -147,14 +117,13 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
         return mapa;
     }
 
-    // Antes de agregar LIMIT se cuenta el total de filas
     private String paginar(String sql, List<String> params, Paginacion pag) {
         if (pag == null) {
             return sql;
@@ -164,9 +133,6 @@ public class SupervisorDAO {
     }
 
 
-    // =====================================================
-    // SEGMENTOS (RF33, RF37)
-    // =====================================================
 
     private final String SQL_SEGMENTO =
             "SELECT seg.codigo_segmento, seg.capacidad_total, " +
@@ -207,12 +173,6 @@ public class SupervisorDAO {
     }
 
 
-    /*
-     * buscar: código, estación o país | estado: estado del segmento
-     * nivel: normal (< 80%), alta (80% - 95%), critica (> 95%) o minimo80 (80% o más)
-     * landing: segmentos que salen o llegan a esa estación | codigo: un solo segmento
-     * porOcupacion: true = de mayor a menor ocupación; false = por código
-     */
     public List<Segmento> listarSegmentos(String buscar, String estado, String nivel, String landing,
                                          String codigo, boolean porOcupacion, Paginacion pag) {
 
@@ -257,7 +217,7 @@ public class SupervisorDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -268,7 +228,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -282,13 +242,11 @@ public class SupervisorDAO {
     }
 
 
-    // Cantidad de segmentos por estado (Operativo, Degradado, ...)
     public Map<String, Integer> contarSegmentosPorEstado() {
         return contarPorGrupo("SELECT estado, COUNT(*) FROM SEGMENTO GROUP BY estado", new ArrayList<>());
     }
 
 
-    // [0] total, [1] utilizada, [2] reservada de toda la red (Gbps)
     public double[] obtenerCapacidadRed() {
 
         double[] capacidad = new double[3];
@@ -296,7 +254,7 @@ public class SupervisorDAO {
         String sql = "SELECT SUM(capacidad_total), SUM(capacidad_utilizada), SUM(capacidad_reservada) " +
                 "FROM SEGMENTO";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -306,7 +264,7 @@ public class SupervisorDAO {
                 capacidad[2] = rs.getDouble(3);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -314,7 +272,6 @@ public class SupervisorDAO {
     }
 
 
-    // Cantidad de segmentos en un nivel de utilización (normal, alta, critica, minimo80)
     public int contarSegmentosPorNivel(String nivel) {
         String sql = "SELECT COUNT(*) FROM SEGMENTO seg WHERE ";
         if ("normal".equals(nivel)) {
@@ -330,7 +287,6 @@ public class SupervisorDAO {
     }
 
 
-    // Códigos de las rutas que pasan por el segmento
     public List<String> listarRutasDeSegmento(String codigo) {
 
         List<String> lista = new ArrayList<>();
@@ -339,7 +295,7 @@ public class SupervisorDAO {
                 "INNER JOIN RUTA_has_SEGMENTO rhs ON rhs.RUTA_id_ruta = r.id_ruta " +
                 "WHERE rhs.SEGMENTO_codigo_segmento = ? ORDER BY r.codigo";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -350,7 +306,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -358,7 +314,6 @@ public class SupervisorDAO {
     }
 
 
-    // Servicios (no cancelados) cuya ruta pasa por el segmento, con el RUC del cliente
     public List<ServicioAfectado> listarServiciosDeSegmento(String codigo) {
 
         List<ServicioAfectado> lista = new ArrayList<>();
@@ -372,7 +327,7 @@ public class SupervisorDAO {
                 "WHERE rhs.SEGMENTO_codigo_segmento = ? AND s.estado <> 'Cancelado' " +
                 "ORDER BY s.id_servicio";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -392,7 +347,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -400,7 +355,6 @@ public class SupervisorDAO {
     }
 
 
-    // Registros mensuales de UTILIZACION_HIST (de un segmento, de los segmentos de una estación o de toda la red)
     public List<UtilizacionHist> listarHistorialUtilizacion(String codigo, String landing, String desde, String hasta) {
 
         List<UtilizacionHist> lista = new ArrayList<>();
@@ -430,7 +384,7 @@ public class SupervisorDAO {
         }
         sql += "ORDER BY SEGMENTO_codigo_segmento, fecha";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, null);
@@ -448,7 +402,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -456,9 +410,6 @@ public class SupervisorDAO {
     }
 
 
-    // =====================================================
-    // LANDING STATIONS (RF32)
-    // =====================================================
 
     public List<LandingStation> listarLandingStations(String buscar, String estado, boolean conIncidencias,
                                                       Paginacion pag) {
@@ -486,7 +437,6 @@ public class SupervisorDAO {
             sql += "AND ls.estado = ? ";
             params.add(estado);
         }
-        // solo estaciones con al menos una incidencia activa (mismo criterio que contarLandingConIncidencias)
         if (conIncidencias) {
             sql += "AND EXISTS (SELECT 1 FROM INCIDENCIA i WHERE i.LANDING_STATION_id_landing = ls.id_landing " +
                     "AND " + INCIDENCIA_ACTIVA + ") ";
@@ -495,7 +445,7 @@ public class SupervisorDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -517,7 +467,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -530,23 +480,13 @@ public class SupervisorDAO {
     }
 
 
-    // Estaciones con al menos una incidencia activa
     public int contarLandingConIncidencias() {
         return contar("SELECT COUNT(DISTINCT i.LANDING_STATION_id_landing) FROM INCIDENCIA i " +
                 "WHERE " + INCIDENCIA_ACTIVA, new ArrayList<>());
     }
 
 
-    // =====================================================
-    // INCIDENCIAS (RF34)
-    // =====================================================
 
-    /*
-     * Arma el WHERE de las incidencias con los filtros que vengan llenos.
-     * grupo: "abiertas" (activas) o "cerradas" (Servicio restaurado o Cerrada)
-     * segmento: incidencias de ese segmento (columna de INCIDENCIA o tabla INCIDENCIA_SEGMENTO)
-     * desde / hasta: fecha de detección
-     */
     private String whereIncidencias(String grupo, String estado, String severidad, String segmento,
                                     String landing, String desde, String hasta, List<String> params) {
 
@@ -587,10 +527,6 @@ public class SupervisorDAO {
     }
 
 
-    /*
-     * orden: "severidad" (Crítica primero y luego por fecha), "reciente" (más nuevas primero)
-     * o cualquier otro valor (por fecha de detección, de la más antigua a la más nueva)
-     */
     public List<Incidencia> listarIncidencias(String grupo, String estado, String severidad, String segmento,
                                               String landing, String desde, String hasta,
                                               String orden, Paginacion pag) {
@@ -621,7 +557,7 @@ public class SupervisorDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -645,7 +581,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -653,7 +589,6 @@ public class SupervisorDAO {
     }
 
 
-    // Incidencias agrupadas por una columna ("severidad" o "estado"), con los mismos filtros del listado
     public Map<String, Integer> contarIncidenciasPor(String columna, String grupo, String severidad,
                                                      String segmento, String landing, String desde, String hasta) {
         List<String> params = new ArrayList<>();
@@ -674,7 +609,6 @@ public class SupervisorDAO {
     }
 
 
-    // Segmento con más incidencias según los filtros: [0] código, [1] cantidad
     public String[] obtenerSegmentoMasAfectado(String grupo, String severidad, String segmento,
                                                String landing, String desde, String hasta) {
 
@@ -691,15 +625,7 @@ public class SupervisorDAO {
     }
 
 
-    // =====================================================
-    // SERVICIOS Y CLIENTES AFECTADOS (RF35)
-    // =====================================================
 
-    /*
-     * WHERE de los servicios afectados: servicios Activos cuya ruta pasa por un segmento
-     * con incidencias activas. Los filtros (incidencia, severidad, landing) se aplican a las
-     * incidencias; segmento limita los segmentos afectados; situacion: Interrumpido o Degradado.
-     */
     private String whereAfectados(String incidencia, String severidad, String segmento, String landing,
                                   String situacion, List<String> params) {
 
@@ -719,7 +645,6 @@ public class SupervisorDAO {
             paramsCondicion.add(landing);
         }
 
-        // Segmentos con incidencias activas (columna de INCIDENCIA + tabla INCIDENCIA_SEGMENTO)
         String segmentosAfectados =
                 "(SELECT i.SEGMENTO_codigo_segmento FROM INCIDENCIA i " +
                         "WHERE " + INCIDENCIA_ACTIVA + condicion +
@@ -732,7 +657,6 @@ public class SupervisorDAO {
                 "(SELECT rhs.RUTA_id_ruta FROM RUTA_has_SEGMENTO rhs " +
                 "WHERE rhs.SEGMENTO_codigo_segmento IN " + segmentosAfectados;
 
-        // los parámetros de la condición van dos veces (una por cada parte del UNION)
         params.addAll(paramsCondicion);
         params.addAll(paramsCondicion);
 
@@ -751,7 +675,6 @@ public class SupervisorDAO {
     }
 
 
-    // Servicios afectados (interrumpidos primero). idCliente > 0 = solo los de ese cliente
     public List<ServicioAfectado> listarServiciosAfectados(String buscar, String incidencia, String severidad,
                                                            String segmento, String landing, String situacion,
                                                            int idCliente, Paginacion pag) {
@@ -780,7 +703,7 @@ public class SupervisorDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -800,11 +723,10 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
-        // Incidencias activas de la ruta de cada servicio de la página
         for (ServicioAfectado sa : lista) {
             completarIncidencias(sa);
         }
@@ -813,7 +735,6 @@ public class SupervisorDAO {
     }
 
 
-    // Llena "incidencias", "segmentos" y "severidadMaxima" con las incidencias activas de la ruta
     private void completarIncidencias(ServicioAfectado sa) {
 
         String sql = "SELECT i.codigo_incidencia, i.severidad, i.SEGMENTO_codigo_segmento AS segmento " +
@@ -834,7 +755,7 @@ public class SupervisorDAO {
         List<String> segmentos = new ArrayList<>();
         String severidadMaxima = null;
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, sa.getIdRuta());
@@ -857,7 +778,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -867,7 +788,6 @@ public class SupervisorDAO {
     }
 
 
-    // Crítica = 4, Alta = 3, Media = 2, Baja = 1
     public static int pesoSeveridad(String severidad) {
         if ("Crítica".equals(severidad)) return 4;
         if ("Alta".equals(severidad)) return 3;
@@ -877,7 +797,6 @@ public class SupervisorDAO {
     }
 
 
-    // Clientes con servicios afectados (cantidad de servicios, Gbps y peor situación)
     public List<ClienteAfectado> listarClientesAfectados(String buscar, String incidencia, String severidad,
                                                          String segmento, String landing, String situacion,
                                                          Paginacion pag) {
@@ -904,7 +823,7 @@ public class SupervisorDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -924,7 +843,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -932,7 +851,6 @@ public class SupervisorDAO {
     }
 
 
-    // [0] servicios afectados, [1] clientes afectados, [2] Gbps afectados
     public double[] resumirAfectados(String incidencia, String severidad, String segmento,
                                      String landing, String situacion) {
 
@@ -943,7 +861,7 @@ public class SupervisorDAO {
                 "FROM SERVICIO s WHERE " +
                 whereAfectados(incidencia, severidad, segmento, landing, situacion, params);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, null);
@@ -956,7 +874,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -973,14 +891,7 @@ public class SupervisorDAO {
     }
 
 
-    // =====================================================
-    // MANTENIMIENTOS (RF36)
-    // =====================================================
 
-    /*
-     * estado: un estado exacto, "abiertas" (Programado / En ejecución) o "cerradas" (Finalizado / Cancelado)
-     * desde / hasta: fecha programada | segmento / landing: elemento del mantenimiento
-     */
     public List<Mantenimiento> listarMantenimientos(String estado, String tipo, String desde, String hasta,
                                                     String segmento, String landing, Paginacion pag) {
 
@@ -1027,13 +938,12 @@ public class SupervisorDAO {
             params.add(landing);
         }
 
-        // Pendientes primero (por fecha) y luego los terminados
         sql += "ORDER BY CASE WHEN m.estado IN ('Programado', 'En ejecución') THEN 0 ELSE 1 END, " +
                 "m.fecha_programada, m.codigo_mantenimiento";
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -1057,7 +967,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1070,11 +980,7 @@ public class SupervisorDAO {
     }
 
 
-    // =====================================================
-    // HISTÓRICOS (RF39)
-    // =====================================================
 
-    // Utilización de la red (o de un segmento / estación) mes a mes, según UTILIZACION_HIST
     public List<IndicadorMes> listarIndicadoresMensuales(String segmento, String landing,
                                                          String desde, String hasta) {
 
@@ -1105,7 +1011,7 @@ public class SupervisorDAO {
         }
         sql += "GROUP BY fecha ORDER BY fecha";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, null);
@@ -1121,11 +1027,10 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
-        // Incidencias detectadas y mantenimientos programados en cada mes
         for (IndicadorMes im : lista) {
             String inicio = im.getMes();
             String fin = java.time.LocalDate.parse(inicio).plusMonths(1).minusDays(1).toString();
@@ -1137,12 +1042,11 @@ public class SupervisorDAO {
     }
 
 
-    // Primer mes con registros en UTILIZACION_HIST (para el filtro "Desde" por defecto)
     public String obtenerPrimerMesHistorial() {
 
         String sql = "SELECT MIN(fecha) FROM UTILIZACION_HIST";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -1150,7 +1054,7 @@ public class SupervisorDAO {
                 return rs.getString(1);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1158,7 +1062,6 @@ public class SupervisorDAO {
     }
 
 
-    // Incidencias y mantenimientos del periodo, los más recientes primero. tipo: Incidencia, Mantenimiento o vacío
     public List<EventoHistorico> listarEventos(String desde, String hasta, String segmento, String tipo,
                                                Paginacion pag) {
 
@@ -1208,7 +1111,7 @@ public class SupervisorDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -1227,7 +1130,7 @@ public class SupervisorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1235,15 +1138,11 @@ public class SupervisorDAO {
     }
 
 
-    // Cantidad de mantenimientos con un estado dentro del periodo (por fecha programada)
     public int contarMantenimientos(String estado, String desde, String hasta, String segmento) {
         return listarMantenimientos(estado, null, desde, hasta, segmento, null, null).size();
     }
 
 
-    // =====================================================
-    // LISTAS PARA LOS FILTROS
-    // =====================================================
 
     public List<LandingStation> listarLandingStations() {
         return listarLandingStations(null, null, false, null);

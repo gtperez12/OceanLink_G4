@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 
@@ -33,7 +34,9 @@ public class MantenimientoServlet extends HttpServlet {
     private static final List<String> RESULTADOS = Arrays.asList("Exitoso", "Parcial", "Fallido");
     private static final List<String> ESTADOS_SEGMENTO = Arrays.asList("Operativo", "Degradado", "Fuera de servicio");
 
-    private static final int DURACION_MAXIMA = 240;   // horas
+    private static final int DURACION_MAXIMA = 240;
+
+    private static final ZoneId ZONA = ZoneId.of("America/Lima");
 
 
     @Override
@@ -59,7 +62,6 @@ public class MantenimientoServlet extends HttpServlet {
 
         switch (action) {
 
-            // LISTADO CON FILTROS Y PAGINACIÓN
             case "listar": {
 
                 String estado = request.getParameter("estado");
@@ -86,7 +88,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // DETALLE: datos, infraestructura, servicios, actividades e historial
             case "detalle": {
 
                 if (!cargarDetalle(request, dao, request.getParameter("codigo"))) {
@@ -99,7 +100,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // NUEVO MANTENIMIENTO: empieza desde cero
             case "formCrear": {
 
                 limpiarRegistro(session);
@@ -107,7 +107,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // PASO 1: DATOS GENERALES (vuelve con lo que ya se ingresó)
             case "paso1": {
 
                 session.setAttribute("mantPasoActual", "paso1");
@@ -117,7 +116,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // PASO 2: INFRAESTRUCTURA (landing stations y segmentos de la BD)
             case "paso2": {
 
                 if (session.getAttribute("mantTipo") == null) {
@@ -133,7 +131,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // PASO 3: IMPACTO EN SERVICIOS
             case "paso3": {
 
                 if (!hayInfraestructura(session)) {
@@ -153,7 +150,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // PASO 4: PROGRAMACIÓN
             case "paso4": {
 
                 if (!hayInfraestructura(session)) {
@@ -162,14 +158,13 @@ public class MantenimientoServlet extends HttpServlet {
                 }
 
                 session.setAttribute("mantPasoActual", "paso4");
-                request.setAttribute("hoy", LocalDate.now().toString());
+                request.setAttribute("hoy", LocalDate.now(ZONA).toString());
 
                 view = request.getRequestDispatcher("/maintenanceCoordinator/nuevoMantenimientoPaso4.jsp");
                 view.forward(request, response);
                 break;
             }
 
-            // MANTENIMIENTO REGISTRADO
             case "exito": {
 
                 String codigo = (String) session.getAttribute("mantCodigoRegistrado");
@@ -188,7 +183,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // CONFIRMAR SI SE ABANDONA EL REGISTRO
             case "cancelarRegistro": {
 
                 view = request.getRequestDispatcher("/maintenanceCoordinator/cancelarMantenimiento.jsp");
@@ -196,7 +190,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // SEGUIR CON EL REGISTRO EN EL PASO DONDE SE QUEDÓ
             case "continuar": {
 
                 String paso = (String) session.getAttribute("mantPasoActual");
@@ -205,7 +198,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // EDITAR PROGRAMACIÓN (solo Programado)
             case "editar": {
 
                 Mantenimiento m = dao.obtenerMantenimiento(request.getParameter("codigo"));
@@ -220,14 +212,13 @@ public class MantenimientoServlet extends HttpServlet {
                 }
 
                 request.setAttribute("mantenimiento", m);
-                request.setAttribute("hoy", LocalDate.now().toString());
+                request.setAttribute("hoy", LocalDate.now(ZONA).toString());
 
                 view = request.getRequestDispatcher("/maintenanceCoordinator/editarMantenimiento.jsp");
                 view.forward(request, response);
                 break;
             }
 
-            // FORMULARIO DE CIERRE (solo En ejecución)
             case "finalizar": {
 
                 String codigo = request.getParameter("codigo");
@@ -278,14 +269,12 @@ public class MantenimientoServlet extends HttpServlet {
 
         switch (action) {
 
-            // GUARDAR PASO 1: DATOS GENERALES
             case "guardarPaso1": {
 
                 String tipo = request.getParameter("tipo");
                 String titulo = request.getParameter("titulo");
                 String descripcion = request.getParameter("descripcion");
 
-                // se guarda lo ingresado para no perderlo si hay un error
                 session.setAttribute("mantTitulo", titulo);
                 session.setAttribute("mantDescripcion", descripcion);
 
@@ -299,12 +288,15 @@ public class MantenimientoServlet extends HttpServlet {
                     return;
                 }
 
+                if (!tipo.equals(session.getAttribute("mantTipo"))) {
+                    session.removeAttribute("mantEstaciones");
+                    session.removeAttribute("mantSegmentos");
+                }
                 session.setAttribute("mantTipo", tipo);
                 response.sendRedirect(request.getContextPath() + "/MantenimientoServlet?action=paso2");
                 break;
             }
 
-            // GUARDAR PASO 2: INFRAESTRUCTURA
             case "guardarPaso2": {
 
                 if (session.getAttribute("mantTipo") == null) {
@@ -322,11 +314,7 @@ public class MantenimientoServlet extends HttpServlet {
                 if ((estaciones == null || estaciones.length == 0) && (segmentos == null || segmentos.length == 0)) {
                     error = "Selecciona al menos una Landing Station o un segmento.";
                 } else {
-                    List<String> ocupados = dao.elementosOcupados(estaciones, segmentos);
-                    if (!ocupados.isEmpty()) {
-                        error = "Estos elementos ya tienen un mantenimiento pendiente: "
-                                + String.join(", ", ocupados) + ".";
-                    }
+                    error = dao.validarSeleccion((String) session.getAttribute("mantTipo"), estaciones, segmentos);
                 }
 
                 if (error != null) {
@@ -341,7 +329,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // CONTINUAR DESDE EL PASO 3
             case "continuarPaso3": {
 
                 response.sendRedirect(request.getContextPath() + "/MantenimientoServlet?action="
@@ -349,7 +336,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // REGISTRAR EL MANTENIMIENTO
             case "crear": {
 
                 if (!hayInfraestructura(session)) {
@@ -370,11 +356,9 @@ public class MantenimientoServlet extends HttpServlet {
 
                 String error = validarProgramacion(fecha, hora, duracion);
                 if (error == null) {
-                    // otro usuario pudo asignarlos mientras se completaban los pasos
-                    List<String> ocupados = dao.elementosOcupados(estaciones, segmentos);
-                    if (!ocupados.isEmpty()) {
-                        error = "Estos elementos ya tienen un mantenimiento pendiente: "
-                                + String.join(", ", ocupados) + ". Vuelve al paso 2 y cámbialos.";
+                    error = dao.validarSeleccion((String) session.getAttribute("mantTipo"), estaciones, segmentos);
+                    if (error != null) {
+                        error += " Vuelve al paso 2 y cámbialos.";
                     }
                 }
 
@@ -394,7 +378,7 @@ public class MantenimientoServlet extends HttpServlet {
 
                 if (error != null) {
                     request.setAttribute("error", error);
-                    request.setAttribute("hoy", LocalDate.now().toString());
+                    request.setAttribute("hoy", LocalDate.now(ZONA).toString());
                     view = request.getRequestDispatcher("/maintenanceCoordinator/nuevoMantenimientoPaso4.jsp");
                     view.forward(request, response);
                     return;
@@ -406,7 +390,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // ABANDONAR EL REGISTRO
             case "confirmarCancelarRegistro": {
 
                 limpiarRegistro(session);
@@ -414,7 +397,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // GUARDAR LA EDICIÓN (solo Programado)
             case "actualizar": {
 
                 String codigo = request.getParameter("codigo");
@@ -437,6 +419,9 @@ public class MantenimientoServlet extends HttpServlet {
                 String duracion = request.getParameter("duracion");
 
                 String error = validarDatosGenerales(tipo, titulo, descripcion);
+                if (error == null && !tipo.equals(m.getTipo())) {
+                    error = dao.validarCambioTipo(codigo, tipo);
+                }
                 if (error == null) {
                     error = validarProgramacion(fecha, hora, duracion);
                 }
@@ -446,7 +431,6 @@ public class MantenimientoServlet extends HttpServlet {
                 }
 
                 if (error != null) {
-                    // se vuelve al formulario con lo que escribió el usuario
                     m.setTipo(tipo);
                     m.setActividad(titulo);
                     m.setDescripcion(descripcion);
@@ -455,7 +439,7 @@ public class MantenimientoServlet extends HttpServlet {
                     request.setAttribute("duracionElegida", duracion);
                     request.setAttribute("mantenimiento", m);
                     request.setAttribute("error", error);
-                    request.setAttribute("hoy", LocalDate.now().toString());
+                    request.setAttribute("hoy", LocalDate.now(ZONA).toString());
                     view = request.getRequestDispatcher("/maintenanceCoordinator/editarMantenimiento.jsp");
                     view.forward(request, response);
                     return;
@@ -465,7 +449,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // PROGRAMADO -> EN EJECUCIÓN
             case "iniciar": {
 
                 String codigo = request.getParameter("codigo");
@@ -479,7 +462,7 @@ public class MantenimientoServlet extends HttpServlet {
                 String msg;
                 if (!m.isProgramado()) {
                     msg = "noIniciable";
-                } else if (m.getFechaProgramada().compareTo(LocalDate.now().toString()) > 0) {
+                } else if (m.getFechaProgramada().compareTo(LocalDate.now(ZONA).toString()) > 0) {
                     msg = "antesDeFecha";
                 } else {
                     msg = dao.iniciarMantenimiento(codigo, request.getParameter("observacion"), dni)
@@ -490,7 +473,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // REGISTRAR UNA ACTIVIDAD (solo En ejecución)
             case "registrarActividad": {
 
                 String codigo = request.getParameter("codigo");
@@ -507,7 +489,7 @@ public class MantenimientoServlet extends HttpServlet {
                 String hora = request.getParameter("hora");
                 int horas = numero(request.getParameter("horas"));
                 int minutos = numero(request.getParameter("minutos"));
-                String hoy = LocalDate.now().toString();
+                String hoy = LocalDate.now(ZONA).toString();
 
                 String error = null;
                 if (!m.isEnEjecucion()) {
@@ -548,7 +530,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // BORRAR UNA ACTIVIDAD REGISTRADA POR ERROR
             case "borrarActividad": {
 
                 String codigo = request.getParameter("codigo");
@@ -557,7 +538,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // EN EJECUCIÓN -> FINALIZADO
             case "finalizar": {
 
                 String codigo = request.getParameter("codigo");
@@ -609,7 +589,6 @@ public class MantenimientoServlet extends HttpServlet {
                 break;
             }
 
-            // PROGRAMADO -> CANCELADO
             case "cancelarMantenimiento": {
 
                 String codigo = request.getParameter("codigo");
@@ -634,11 +613,7 @@ public class MantenimientoServlet extends HttpServlet {
     }
 
 
-    // =====================================================
-    // Métodos de apoyo
-    // =====================================================
 
-    // Solo entra el usuario con sesión y rol Maintenance Coordinator
     private Usuario usuarioSesion(HttpServletRequest request) {
         Usuario u = (Usuario) request.getSession().getAttribute("usuarioSesion");
         if (u == null || u.getRol() == null || u.getRol().getIdRol() != ROL_MAINTENANCE_COORDINATOR) {
@@ -664,11 +639,10 @@ public class MantenimientoServlet extends HttpServlet {
         request.setAttribute("servicios", servicios);
         request.setAttribute("actividades", dao.listarActividades(codigo));
         request.setAttribute("historial", dao.listarHistorial(codigo));
-        request.setAttribute("hoy", LocalDate.now().toString());
+        request.setAttribute("hoy", LocalDate.now(ZONA).toString());
         return true;
     }
 
-    // Listas del paso 2 y elementos que ya tienen un mantenimiento pendiente
     private void cargarInfraestructura(HttpServletRequest request, MantenimientoDAO dao) {
         request.setAttribute("landingsDisponibles", dao.listarLandingStations(null));
         request.setAttribute("segmentosDisponibles", dao.listarSegmentos(null));
@@ -709,7 +683,7 @@ public class MantenimientoServlet extends HttpServlet {
     }
 
     private String validarProgramacion(String fecha, String hora, String duracion) {
-        String hoy = LocalDate.now().toString();
+        String hoy = LocalDate.now(ZONA).toString();
         if (!esFecha(fecha)) {
             return "Ingresa la fecha de inicio.";
         }
@@ -719,7 +693,7 @@ public class MantenimientoServlet extends HttpServlet {
         if (!esHora(hora)) {
             return "Ingresa la hora de inicio.";
         }
-        if (fecha.equals(hoy) && hora.compareTo(LocalTime.now().toString().substring(0, 5)) < 0) {
+        if (fecha.equals(hoy) && hora.compareTo(LocalTime.now(ZONA).toString().substring(0, 5)) < 0) {
             return "Si el mantenimiento es hoy, la hora de inicio no puede haber pasado.";
         }
         int horas = numero(duracion);
@@ -731,13 +705,11 @@ public class MantenimientoServlet extends HttpServlet {
 
     private void redirigirDetalle(HttpServletRequest request, HttpServletResponse response,
                                   String codigo, String msg) throws IOException {
-        // El mensaje va en sesión (no en el URL): la vista lo borra después de mostrarlo
         request.getSession().setAttribute("msg", msg);
         response.sendRedirect(request.getContextPath() + "/MantenimientoServlet?action=detalle&codigo="
                 + URLEncoder.encode(codigo == null ? "" : codigo, "UTF-8"));
     }
 
-    // Enlace a una acción con sus filtros (solo los que tienen valor), listo para agregarle "pagina=N"
     private String armarUrl(HttpServletRequest request, String action, String... filtros) throws IOException {
         String url = request.getContextPath() + "/MantenimientoServlet?action=" + action + "&";
         for (int i = 0; i + 1 < filtros.length; i += 2) {

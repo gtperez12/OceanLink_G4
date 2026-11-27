@@ -85,7 +85,6 @@ public class NetworkOperatorServlet extends HttpServlet {
                 String buscarSeg = request.getParameter("buscar");
                 String estadoSeg = request.getParameter("estado");
 
-                // Paginación en el servidor (10 por página), conservando los filtros
                 Paginacion pagSeg = new Paginacion(request.getParameter("pagina"));
                 pagSeg.setUrl(armarUrl(request, "estadoSegmentos", "buscar", buscarSeg, "estado", estadoSeg));
 
@@ -330,7 +329,6 @@ public class NetworkOperatorServlet extends HttpServlet {
                 break;
 
 
-            // "Atrás" en la confirmación: vuelve al formulario con lo ya ingresado (sin JavaScript)
             case "volverFormulario":
 
                 request.setAttribute("segmentos", dao.listarSegmentosFiltrados(null, null));
@@ -458,10 +456,6 @@ public class NetworkOperatorServlet extends HttpServlet {
         return valor == null || valor.trim().isEmpty();
     }
 
-    /*
-     * Enlace a una acción con sus filtros (solo los que tienen valor), listo para agregarle
-     * "pagina=N". Se pasa en pares: nombre, valor, nombre, valor...
-     */
     private String armarUrl(HttpServletRequest request, String action, String... filtros) throws IOException {
         String url = request.getContextPath() + "/NetworkOperatorServlet?action=" + action + "&";
         for (int i = 0; i + 1 < filtros.length; i += 2) {
@@ -473,13 +467,10 @@ public class NetworkOperatorServlet extends HttpServlet {
     }
 
 
-    // Mensaje para la siguiente vista: se guarda en sesión antes del sendRedirect y la vista
-    // lo borra después de mostrarlo, así al presionar F5 ya no vuelve a aparecer.
     private void mensaje(HttpServletRequest request, String nombre, String valor) {
         request.getSession().setAttribute(nombre, valor);
     }
 
-    // Lee un mensaje guardado en sesión y lo borra (se muestra una sola vez)
     private String leerMensaje(HttpServletRequest request, String nombre) {
         HttpSession session = request.getSession();
         String valor = (String) session.getAttribute(nombre);
@@ -487,7 +478,6 @@ public class NetworkOperatorServlet extends HttpServlet {
         return valor;
     }
 
-    // Solo entra el usuario con sesión y rol Network Operator
     private Usuario usuarioSesion(HttpServletRequest request) {
         Usuario u = (Usuario) request.getSession().getAttribute("usuarioSesion");
         if (u == null || u.getRol() == null || u.getRol().getIdRol() != ROL_NETWORK_OPERATOR) {

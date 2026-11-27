@@ -26,7 +26,7 @@
     int totalLandings = 0;
     for (int c : landingPorEstado.values()) totalLandings += c;
 
-    // Capacidad de la red: total - utilizada - reservada = disponible (igual que el Capacity Planner)
+    
     double total = capacidad[0], utilizada = capacidad[1], reservada = capacidad[2];
     double disponible = total - utilizada - reservada;
 

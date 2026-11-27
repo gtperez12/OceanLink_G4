@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="beans.Usuario" %>
 <%!
-    // Evita romper el HTML con comillas o < > en textos ingresados
+    
     String texto(String valor) {
         if (valor == null) return "";
         return valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
@@ -13,7 +13,7 @@
     String estilo = (String) request.getAttribute("estilo");
     String nombreRol = (String) request.getAttribute("nombreRol");
     String error = (String) request.getAttribute("error");
-    // Mensaje que dejó el Servlet en sesión: se muestra una sola vez y se borra (F5 no lo repite)
+    
     String msg = (String) session.getAttribute("msg");
     session.removeAttribute("msg");
 
@@ -31,7 +31,6 @@
 </head>
 <body>
 
-<%-- Barra superior y menú del rol del usuario --%>
 <jsp:include page="<%= \"/\" + carpeta + \"/menu.jsp\" %>">
     <jsp:param name="activo" value="perfil"/>
 </jsp:include>
@@ -54,7 +53,6 @@
         <div class="alert error"><strong>Revisa el formulario</strong> <%= texto(error) %></div>
         <% } %>
 
-        <%-- multipart/form-data: necesario para enviar la foto al Servlet --%>
         <form action="<%= servlet %>" class="card" method="post" enctype="multipart/form-data">
             <input type="hidden" name="action" value="actualizar">
 

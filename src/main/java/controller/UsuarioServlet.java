@@ -14,13 +14,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/*
- * Administrador: CRUD de usuarios.
- *   C - formCrear / crear (se muestra el usuario registrado)
- *   R - lista con filtros y paginación
- *   U - editar / actualizar y cambiarEstado (Activo <-> Inactivo)
- *   D - borrar: solo si el usuario no dejó registros (solicitudes, historiales); si los tiene se desactiva
- */
 @WebServlet(name = "UsuarioServlet", value = "/UsuarioServlet")
 public class UsuarioServlet extends HttpServlet {
 
@@ -70,7 +63,6 @@ public class UsuarioServlet extends HttpServlet {
                 view.forward(request, response);
                 break;
 
-            // Usuario recién registrado (resumen)
             case "creado": {
 
                 Usuario usuario = usuarioDAO.obtenerUsuarioPorDni(numero(request.getParameter("id")));
@@ -86,13 +78,12 @@ public class UsuarioServlet extends HttpServlet {
                 break;
             }
 
-            default: {   // lista
+            default: {
 
                 String buscar = request.getParameter("buscar");
                 String rol = request.getParameter("rol");
                 String estado = request.getParameter("estado");
 
-                // Paginación en el servidor: 10 usuarios por página, conservando los filtros
                 Paginacion paginacion = new Paginacion(request.getParameter("pagina"));
 
                 ArrayList<Usuario> listaUsuarios =
@@ -215,7 +206,6 @@ public class UsuarioServlet extends HttpServlet {
                 }
 
                 if (error != null) {
-                    // se vuelve al formulario con lo que escribió el administrador
                     actual.setNombre(nombre);
                     actual.setApellido1(apellido1);
                     actual.setApellido2(apellido2);
@@ -291,7 +281,6 @@ public class UsuarioServlet extends HttpServlet {
         return null;
     }
 
-    // Solo entra el usuario con sesión y rol Administrador
     private Usuario usuarioSesion(HttpServletRequest request) {
         Usuario u = (Usuario) request.getSession().getAttribute("usuarioSesion");
         if (u == null || u.getRol() == null || u.getRol().getIdRol() != ROL_ADMINISTRADOR) {
@@ -302,7 +291,6 @@ public class UsuarioServlet extends HttpServlet {
 
     private void redirigirLista(HttpServletRequest request, HttpServletResponse response, String msg, int dni)
             throws IOException {
-        // El mensaje va en sesión (no en el URL): la vista lo borra después de mostrarlo
         request.getSession().setAttribute("msg", msg);
         request.getSession().setAttribute("idMsg", String.valueOf(dni));
         response.sendRedirect(request.getContextPath() + "/UsuarioServlet?action=lista");

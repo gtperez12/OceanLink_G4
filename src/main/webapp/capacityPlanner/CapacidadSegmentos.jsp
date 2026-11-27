@@ -19,7 +19,7 @@
 
     String servlet = request.getContextPath() + "/CapacityPlannerServlet";
 
-    // Totales de la red (RF07): total - utilizada - reservada = disponible
+    
     double total = 0, utilizada = 0, reservada = 0;
     for (Segmento s : todos) {
         total += s.getCapacidadTotal();

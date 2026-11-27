@@ -6,7 +6,7 @@
     String error = (String) request.getAttribute("error");
     Cliente cliente = (Cliente) request.getAttribute("cliente");
 
-    // Valores del formulario: los que se escribieron (si hubo error) o los del cliente
+    
     String razonSocial = request.getParameter("razon_social") != null ? request.getParameter("razon_social")
             : (cliente == null ? "" : cliente.getRazonSocial());
     String ruc = request.getParameter("ruc") != null ? request.getParameter("ruc")

@@ -8,13 +8,12 @@ public class LandingStation {
     private String pais;
     private String estado;
 
-    // Datos de apoyo para la vista del Supervisor
     private int cantidadSegmentos;
     private int incidenciasActivas;
     private String codigoMantenimiento;
     private String estadoMantenimiento;
     private String fechaMantenimiento;
-    private int dependencias;            // registros que la usan (rutas, incidencias...); 0 = se puede eliminar
+    private int dependencias;
 
     public LandingStation() {
     }

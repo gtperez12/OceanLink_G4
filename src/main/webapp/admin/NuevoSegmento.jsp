@@ -7,7 +7,7 @@
     String error = (String) request.getAttribute("error");
     List<LandingStation> landings = (List<LandingStation>) request.getAttribute("landings");
 
-    // Valores previos (si se vuelve al formulario por un error)
+    
     String codigo = request.getParameter("codigo_segmento") == null ? "" : request.getParameter("codigo_segmento");
     String capacidad = request.getParameter("capacidad_total") == null ? "" : request.getParameter("capacidad_total");
     String origen = request.getParameter("id_origen") == null ? "" : request.getParameter("id_origen");

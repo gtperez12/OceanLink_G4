@@ -6,10 +6,8 @@ import beans.Paginacion;
 import beans.SegmentoAtencion;
 import beans.Servicio;
 import beans.LandingStation;
-import util.Conexion;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,33 +15,15 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class NetworkOperatorDAO {
-
-    private final String url =
-            "jdbc:mysql://localhost:3306/mibasededatos";
-
-    private final String user = "root";
-
-    private final String pass = "root";
+public class NetworkOperatorDAO extends BaseDao {
 
 
-    // =========================================================
-    // CONEXIÓN
-    // =========================================================
-
-    private Connection conectar() throws SQLException {
-
-        return DriverManager.getConnection(
-                url,
-                user,
-                pass
-        );
-    }
 
 
-    // =========================================================
-    // LISTAR SEGMENTOS
-    // =========================================================
+
+
+
+
 
     public List<Segmento> listarSegmentos() {
 
@@ -62,12 +42,9 @@ public class NetworkOperatorDAO {
 
         try {
 
-            Class.forName(
-                    "com.mysql.cj.jdbc.Driver"
-            );
 
             try (
-                    Connection conn = conectar();
+                    Connection conn = this.getConnection();
 
                     PreparedStatement pstmt =
                             conn.prepareStatement(sql);
@@ -116,10 +93,7 @@ public class NetworkOperatorDAO {
 
             }
 
-        } catch (
-                SQLException |
-                ClassNotFoundException e
-        ) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -128,15 +102,12 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // SEGMENTOS OPERATIVOS
-    // =========================================================
 
     public int contarSegmentosOperativos() {
 
         String sql =
                 "SELECT COUNT(*) " +
-                        "FROM segmento " +
+                        "FROM SEGMENTO " +
                         "WHERE estado = ?";
 
         return contarPorEstado(
@@ -146,15 +117,12 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // SEGMENTOS FUERA DE SERVICIO
-    // =========================================================
 
     public int contarSegmentosFueraServicio() {
 
         String sql =
                 "SELECT COUNT(*) " +
-                        "FROM segmento " +
+                        "FROM SEGMENTO " +
                         "WHERE estado = ?";
 
         return contarPorEstado(
@@ -164,15 +132,12 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // SEGMENTOS QUE REQUIEREN SEGUIMIENTO
-    // =========================================================
 
     public int contarSegmentosSeguimiento() {
 
         String sql =
                 "SELECT COUNT(*) " +
-                        "FROM segmento " +
+                        "FROM SEGMENTO " +
                         "WHERE estado IN " +
                         "('Degradado', 'En mantenimiento')";
 
@@ -180,22 +145,16 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // TOTAL DE SEGMENTOS
-    // =========================================================
 
     public int contarTotalSegmentos() {
 
         String sql =
                 "SELECT COUNT(*) " +
-                        "FROM segmento";
+                        "FROM SEGMENTO";
 
         return ejecutarConteo(sql);
     }
 
-    // =========================================================
-    // INCIDENCIAS RECIENTES
-    // =========================================================
 
     public List<Incidencia> listarIncidenciasRecientes() {
 
@@ -214,18 +173,14 @@ public class NetworkOperatorDAO {
                         "FROM INCIDENCIA i " +
                         "WHERE i.estado NOT IN " +
                         "('Cerrada', 'Servicio restaurado') " +
-                        // Las últimas registradas primero (INC-016, INC-015...)
                         "ORDER BY CAST(SUBSTRING(i.codigo_incidencia, 5) AS UNSIGNED) DESC " +
                         "LIMIT 5";
 
         try {
 
-            Class.forName(
-                    "com.mysql.cj.jdbc.Driver"
-            );
 
             try (
-                    Connection conn = conectar();
+                    Connection conn = this.getConnection();
 
                     PreparedStatement pstmt =
                             conn.prepareStatement(sql);
@@ -289,10 +244,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (
-                SQLException |
-                ClassNotFoundException e
-        ) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -300,9 +252,6 @@ public class NetworkOperatorDAO {
         return lista;
     }
 
-    // =========================================================
-    // METODO PARA CONTAR POR ESTADO
-    // =========================================================
 
     private int contarPorEstado(
             String sql,
@@ -311,12 +260,9 @@ public class NetworkOperatorDAO {
 
         try {
 
-            Class.forName(
-                    "com.mysql.cj.jdbc.Driver"
-            );
 
             try (
-                    Connection conn = conectar();
+                    Connection conn = this.getConnection();
 
                     PreparedStatement pstmt =
                             conn.prepareStatement(sql)
@@ -340,10 +286,7 @@ public class NetworkOperatorDAO {
 
             }
 
-        } catch (
-                SQLException |
-                ClassNotFoundException e
-        ) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -352,9 +295,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // EJECUTAR CONTEO
-    // =========================================================
 
     private int ejecutarConteo(
             String sql
@@ -362,12 +302,9 @@ public class NetworkOperatorDAO {
 
         try {
 
-            Class.forName(
-                    "com.mysql.cj.jdbc.Driver"
-            );
 
             try (
-                    Connection conn = conectar();
+                    Connection conn = this.getConnection();
 
                     PreparedStatement pstmt =
                             conn.prepareStatement(sql);
@@ -383,10 +320,7 @@ public class NetworkOperatorDAO {
 
             }
 
-        } catch (
-                SQLException |
-                ClassNotFoundException e
-        ) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -400,7 +334,7 @@ public class NetworkOperatorDAO {
                 "FROM INCIDENCIA " +
                 "WHERE estado NOT IN ('Cerrada', 'Servicio restaurado')";
 
-        try (Connection c = Conexion.getConnection();
+        try (Connection c = this.getConnection();
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
@@ -422,7 +356,7 @@ public class NetworkOperatorDAO {
                         "FROM SERVICIO " +
                         "WHERE estado = 'Activo'";
 
-        try (Connection c = Conexion.getConnection();
+        try (Connection c = this.getConnection();
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
@@ -454,7 +388,7 @@ public class NetworkOperatorDAO {
                         "WHERE s.estado = 'Activo' " +
                         "AND i.estado NOT IN ('Cerrada', 'Servicio restaurado')";
 
-        try (Connection c = Conexion.getConnection();
+        try (Connection c = this.getConnection();
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
@@ -482,7 +416,7 @@ public class NetworkOperatorDAO {
                         "'Reparación programada', 'En reparación') " +
                         "AND s.estado = 'Activo'";
 
-        try (Connection conn = Conexion.getConnection();
+        try (Connection conn = this.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
@@ -550,7 +484,7 @@ public class NetworkOperatorDAO {
                 "LIMIT 3";
 
         try (
-                Connection conn = Conexion.getConnection();
+                Connection conn = this.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery()
         ) {
@@ -606,7 +540,6 @@ public class NetworkOperatorDAO {
         return listarIncidenciasFiltradas(buscar, severidad, estado, desde, hasta, null);
     }
 
-    // Con paginación: pag != null agrega LIMIT y guarda el total en pag
     public List<Incidencia> listarIncidenciasFiltradas(
             String buscar,
             String severidad,
@@ -682,7 +615,7 @@ public class NetworkOperatorDAO {
         }
 
         try (
-                Connection conn = conectar();
+                Connection conn = this.getConnection();
                 PreparedStatement pstmt =
                         conn.prepareStatement(sql.toString())
         ) {
@@ -734,29 +667,20 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // ===============  CRUD NETWORK OPERATOR  =================
-    // =========================================================
 
 
-    // =========================================================
-    // CONTAR SEGMENTOS DE UN ESTADO (Degradado, En mantenimiento...)
-    // =========================================================
 
     public int contarSegmentosPorEstado(String estado) {
 
         String sql =
                 "SELECT COUNT(*) " +
-                        "FROM segmento " +
+                        "FROM SEGMENTO " +
                         "WHERE estado = ?";
 
         return contarPorEstado(sql, estado);
     }
 
 
-    // =========================================================
-    // CONTAR INCIDENCIAS POR SEVERIDAD
-    // =========================================================
 
     public int contarIncidenciasPorSeveridad(String severidad) {
 
@@ -769,9 +693,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // TOTAL DE INCIDENCIAS
-    // =========================================================
 
     public int contarTotalIncidencias() {
 
@@ -781,9 +702,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // INCIDENCIAS CON SERVICIO RESTAURADO (aún sin cerrar)
-    // =========================================================
 
     public int contarIncidenciasRestauradas() {
 
@@ -796,10 +714,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // CONSULTA BASE DE SEGMENTOS (con estaciones, servicios
-    // e incidencias abiertas)
-    // =========================================================
 
     private final String SQL_SEGMENTO =
             "SELECT seg.codigo_segmento, seg.capacidad_total, " +
@@ -857,15 +771,11 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // LISTAR SEGMENTOS CON FILTROS (RF14 - Estado de segmentos)
-    // =========================================================
 
     public List<Segmento> listarSegmentosFiltrados(String buscar, String estado) {
         return listarSegmentosFiltrados(buscar, estado, null);
     }
 
-    // Con paginación: pag != null agrega LIMIT y guarda el total en pag
     public List<Segmento> listarSegmentosFiltrados(String buscar, String estado, Paginacion pag) {
 
         List<Segmento> lista = new ArrayList<>();
@@ -899,9 +809,8 @@ public class NetworkOperatorDAO {
         }
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
                 for (int i = 0; i < parametros.size(); i++) {
@@ -919,7 +828,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -927,9 +836,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // OBTENER UN SEGMENTO (Detalle del segmento)
-    // =========================================================
 
     public Segmento obtenerSegmento(String codigoSegmento) {
 
@@ -938,9 +844,8 @@ public class NetworkOperatorDAO {
         String sql = SQL_SEGMENTO + "WHERE seg.codigo_segmento = ?";
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
                 pstmt.setString(1, codigoSegmento);
@@ -952,7 +857,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -960,9 +865,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // SERVICIOS QUE USAN UN SEGMENTO
-    // =========================================================
 
     public List<Servicio> listarServiciosPorSegmento(String codigoSegmento) {
 
@@ -980,9 +882,8 @@ public class NetworkOperatorDAO {
                         "ORDER BY s.id_servicio";
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
                 pstmt.setString(1, codigoSegmento);
@@ -1000,7 +901,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1008,9 +909,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // RUTAS QUE INCLUYEN UN SEGMENTO
-    // =========================================================
 
     public List<String> listarRutasPorSegmento(String codigoSegmento) {
 
@@ -1024,9 +922,8 @@ public class NetworkOperatorDAO {
                         "ORDER BY r.codigo";
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
                 pstmt.setString(1, codigoSegmento);
@@ -1038,7 +935,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1046,9 +943,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // INCIDENCIAS RELACIONADAS CON UN SEGMENTO
-    // =========================================================
 
     public List<Incidencia> listarIncidenciasPorSegmento(String codigoSegmento) {
 
@@ -1067,9 +961,8 @@ public class NetworkOperatorDAO {
                         "ORDER BY i.fecha_deteccion DESC, i.hora DESC";
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
                 pstmt.setString(1, codigoSegmento);
@@ -1092,7 +985,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1100,9 +993,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // LANDING STATIONS OPERATIVAS (formulario de registro)
-    // =========================================================
 
     public List<LandingStation> listarLandingStations() {
 
@@ -1115,9 +1005,8 @@ public class NetworkOperatorDAO {
                         "ORDER BY id_landing";
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql);
                  ResultSet rs = pstmt.executeQuery()) {
 
@@ -1132,7 +1021,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1140,9 +1029,6 @@ public class NetworkOperatorDAO {
     }
 
 
-    // =========================================================
-    // OBTENER UNA LANDING STATION
-    // =========================================================
 
     public LandingStation obtenerLandingStation(String idLanding) {
 
@@ -1153,9 +1039,8 @@ public class NetworkOperatorDAO {
                         "FROM LANDING_STATION WHERE id_landing = ?";
 
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = conectar();
+            try (Connection conn = this.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
                 pstmt.setString(1, idLanding);
@@ -1172,7 +1057,7 @@ public class NetworkOperatorDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -1181,13 +1066,9 @@ public class NetworkOperatorDAO {
 
 
 
-    // =========================================================
-    // PAGINACIÓN EN EL SERVIDOR (igual que en el Supervisor):
-    // primero se cuenta el total y luego se agrega "LIMIT ?, ?"
-    // =========================================================
 
     private int contarFilas(String sql, List<?> parametros) {
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
             for (int i = 0; i < parametros.size(); i++) {
                 pstmt.setObject(i + 1, parametros.get(i));

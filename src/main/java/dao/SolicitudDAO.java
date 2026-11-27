@@ -7,7 +7,6 @@ import beans.Segmento;
 import beans.SolicitudCapacidad;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,11 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public class SolicitudDAO {
+public class SolicitudDAO extends BaseDao {
 
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
 
 
     public static final String[] FLUJO = {
@@ -40,10 +36,6 @@ public class SolicitudDAO {
     }
 
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
 
 
@@ -56,12 +48,12 @@ public class SolicitudDAO {
                         "AND UPPER(TABLE_NAME) = 'SOLICITUD_CAPACIDAD' " +
                         "AND UPPER(COLUMN_NAME) = 'CLIENTE_ID_CLIENTE'";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              Statement stmt = conn.createStatement()) {
 
             try (ResultSet rs = stmt.executeQuery(sqlExiste)) {
                 if (rs.next() && rs.getInt(1) > 0) {
-                    return; // ya está ajustada
+                    return;
                 }
             }
 
@@ -150,7 +142,7 @@ public class SolicitudDAO {
                             "SEGMENTO_codigo_segmento VARCHAR(12) NOT NULL, " +
                             "capacidad DECIMAL(10,2) NOT NULL, " +
                             "fecha DATETIME NOT NULL, " +
-                            "estado VARCHAR(20) NOT NULL, " +   // Reservada / Utilizada / Liberada
+                            "estado VARCHAR(20) NOT NULL, " +
                             "PRIMARY KEY (id_reserva), " +
                             "CONSTRAINT fk_RESERVA_SOLICITUD FOREIGN KEY (SOLICITUD_id_solicitud) " +
                             "  REFERENCES SOLICITUD_CAPACIDAD (id_solicitud), " +
@@ -193,7 +185,7 @@ public class SolicitudDAO {
 
             System.out.println("OCEANLINK - BD ajustada para el Capacity Planner");
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
@@ -268,7 +260,6 @@ public class SolicitudDAO {
     }
 
 
-    // pag: null = todas las solicitudes; si no, solo las de la página (LIMIT ?, ?)
     public List<SolicitudCapacidad> listarSolicitudes(String buscar, String estado, Paginacion pag) {
 
         List<SolicitudCapacidad> lista = new ArrayList<>();
@@ -288,9 +279,8 @@ public class SolicitudDAO {
         }
         sql += "ORDER BY sc.fecha_solicitud DESC, sc.id_solicitud DESC";
 
-        try (Connection conn = conectar()) {
+        try (Connection conn = this.getConnection()) {
 
-            // Paginación: primero se cuenta el total y luego se piden solo las filas de la página
             if (pag != null) {
                 try (PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
                     asignarFiltrosSolicitud(pstmt, buscar, estado);
@@ -318,7 +308,7 @@ public class SolicitudDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -326,7 +316,6 @@ public class SolicitudDAO {
     }
 
 
-    // Asigna los parámetros de buscar y estado; devuelve la posición del siguiente parámetro
     private int asignarFiltrosSolicitud(PreparedStatement pstmt, String buscar, String estado) throws SQLException {
         int i = 1;
         if (buscar != null && !buscar.trim().isEmpty()) {
@@ -362,7 +351,7 @@ public class SolicitudDAO {
         }
         sql.append(")");
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
 
             for (int i = 0; i < estados.length; i++) {
@@ -375,7 +364,7 @@ public class SolicitudDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -387,7 +376,7 @@ public class SolicitudDAO {
 
         String sql = SQL_SOLICITUD + "WHERE sc.id_solicitud = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, idSolicitud);
@@ -398,7 +387,7 @@ public class SolicitudDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -418,7 +407,7 @@ public class SolicitudDAO {
                         "WHERE h.SOLICITUD_id_solicitud = ? " +
                         "ORDER BY h.fecha ASC, h.id_historial ASC";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, idSolicitud);
@@ -436,7 +425,7 @@ public class SolicitudDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -498,14 +487,12 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
-            // 1. Primer estado del historial (luego se enlaza con la solicitud)
             int idHistorial = insertarHistorial(conn, null, "Registrada",
                     "Solicitud registrada.", dniUsuario);
 
-            // 2. La solicitud, sin ruta (se calcula al evaluar)
             String sql =
                     "INSERT INTO SOLICITUD_CAPACIDAD (id_ruta_propuesta, capacidad_requerida, estado, " +
                             "fecha_solicitud, HIST_SOLICITUD_id_historial, USUARIO_id_usuario, " +
@@ -532,8 +519,6 @@ public class SolicitudDAO {
                 }
             }
 
-            // Si antes existió otra solicitud con este mismo número (se borró desde la BD),
-            // su historial y sus reservas quedaron sueltos: se limpian para no mezclarlos.
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "DELETE FROM HIST_SOLICITUD WHERE SOLICITUD_id_solicitud = ? AND id_historial <> ?")) {
                 pstmt.setInt(1, idSolicitud);
@@ -556,7 +541,7 @@ public class SolicitudDAO {
             conn.commit();
             return idSolicitud;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             rollback(conn);
@@ -578,7 +563,7 @@ public class SolicitudDAO {
                         "capacidad_requerida = ?, fecha_requerida = ?, observaciones = ? " +
                         "WHERE id_solicitud = ? AND estado = 'Registrada'";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, idCliente);
@@ -591,7 +576,7 @@ public class SolicitudDAO {
 
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
         }
@@ -612,7 +597,7 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             try (PreparedStatement pstmt = conn.prepareStatement(
@@ -627,7 +612,6 @@ public class SolicitudDAO {
                 pstmt.executeUpdate();
             }
 
-            // Después de la solicitud, porque ella apunta a su último cambio
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "DELETE FROM HIST_SOLICITUD WHERE SOLICITUD_id_solicitud = ?")) {
                 pstmt.setInt(1, idSolicitud);
@@ -637,7 +621,7 @@ public class SolicitudDAO {
             conn.commit();
             return true;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             rollback(conn);
@@ -660,7 +644,7 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             try (PreparedStatement pstmt = conn.prepareStatement(
@@ -678,7 +662,7 @@ public class SolicitudDAO {
 
             conn.commit();
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             rollback(conn);
         } finally {
@@ -693,14 +677,14 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             cambiarEstado(conn, idSolicitud, estado, observacion, dniUsuario);
 
             conn.commit();
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             rollback(conn);
         } finally {
@@ -728,10 +712,9 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
-            // Se bloquean los segmentos de la ruta mientras se valida (FOR UPDATE)
             List<String> codigos = new ArrayList<>();
 
             try (PreparedStatement pstmt = conn.prepareStatement(
@@ -789,7 +772,7 @@ public class SolicitudDAO {
             conn.commit();
             return null;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             rollback(conn);
             return "No se pudo registrar la reserva: " + e.getMessage();
@@ -813,7 +796,7 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int idServicio;
@@ -827,7 +810,7 @@ public class SolicitudDAO {
                 pstmt.setDouble(1, s.getCapacidadRequerida());
                 pstmt.setInt(2, s.getIdRuta());
                 pstmt.setInt(3, s.getIdCliente());
-                pstmt.setString(4, s.getFechaRequerida()); // fecha prevista; se actualiza al activar
+                pstmt.setString(4, s.getFechaRequerida());
                 pstmt.setInt(5, idSolicitud);
                 pstmt.executeUpdate();
 
@@ -844,7 +827,7 @@ public class SolicitudDAO {
             conn.commit();
             return null;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             rollback(conn);
             return "No se pudo provisionar: " + e.getMessage();
@@ -876,7 +859,7 @@ public class SolicitudDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             List<String[]> reservas = new ArrayList<>();
@@ -925,7 +908,7 @@ public class SolicitudDAO {
             conn.commit();
             return null;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             rollback(conn);
             return "No se pudo activar: " + e.getMessage();

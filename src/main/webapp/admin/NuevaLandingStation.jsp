@@ -6,7 +6,7 @@
     String error = (String) request.getAttribute("error");
     List<String> paises = (List<String>) request.getAttribute("paises");
 
-    // Valores previos (si se vuelve al formulario por un error)
+    
     String id = request.getParameter("id_landing") == null ? "" : request.getParameter("id_landing");
     String nombre = request.getParameter("nombre") == null ? "" : request.getParameter("nombre");
     String ciudad = request.getParameter("ciudad") == null ? "" : request.getParameter("ciudad");

@@ -1,12 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="beans.Usuario" %>
-<%--
-    Barra superior + menú lateral del Maintenance Coordinator.
-    Se incluye con:  <jsp:include page="menu.jsp"><jsp:param name="activo" value="..."/></jsp:include>
-    Deja abierto <div class="layout">, que se cierra en la página que lo incluye.
---%>
-<%-- Usuario que inició sesión (lo guarda el LoginServlet). Si no estuviera en sesión,
-     class crea un Usuario vacío para que la página no lance error. --%>
 <jsp:useBean id="usuarioSesion" scope="session" class="beans.Usuario"/>
 <%
     String activo = request.getParameter("activo");
@@ -24,7 +17,6 @@
         <img src="<%= request.getContextPath() %>/maintenanceCoordinator/OLlogo.png"
              alt="OceanLink Telecom" class="navbar-logo">
     </a>
-    <%-- Al hacer clic se abre "Mi perfil" (editar datos y foto) --%>
     <a class="user-profile" href="<%= request.getContextPath() %>/PerfilServlet" title="Ver y editar mi perfil">
         <% if (usuarioSesion.isTieneFoto()) { %>
         <img class="avatar" src="<%= request.getContextPath() %>/PerfilServlet?action=foto&dni=<%= usuarioSesion.getDniUsuario() %>" alt="">

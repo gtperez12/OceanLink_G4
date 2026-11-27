@@ -9,7 +9,6 @@ import beans.Segmento;
 import beans.ServicioAfectado;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -20,40 +19,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/*
- * Consultas y operaciones del rol Maintenance Coordinator.
- *
- * Relación con la infraestructura (según el modelo de la BD):
- *   SEGMENTO.MANTENIMIENTO_id_mantenimiento y LANDING_STATION.MANTENIMIENTO_id_mantenimiento1
- *   guardan el último mantenimiento de cada elemento. Al registrar un mantenimiento se actualizan
- *   esas columnas, y así el Supervisor y el Network Operator lo ven en sus vistas.
- *
- * MANTENIMIENTO.ACTIVIDAD_MANTENIMIENTO_id_actividad apunta a la actividad principal (título y
- * descripción con los que se registró). Las demás actividades y los cambios de estado se enlazan
- * con la columna MANTENIMIENTO_codigo_mantenimiento que se agrega en prepararTablas()
- * (igual que el Network Operator hace con HIST_INCIDENCIA).
- */
-public class MantenimientoDAO {
+public class MantenimientoDAO extends BaseDao {
 
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
 
     private String ultimoError;
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
     public String getUltimoError() {
         return ultimoError;
     }
 
 
-    // =====================================================
-    // AJUSTE DE TABLAS (se ejecuta una sola vez al iniciar)
-    // =====================================================
 
     public void prepararTablas() {
 
@@ -63,12 +39,12 @@ public class MantenimientoDAO {
                         "AND UPPER(TABLE_NAME) = 'HIST_MANTENIMIENTO' " +
                         "AND UPPER(COLUMN_NAME) = 'MANTENIMIENTO_CODIGO_MANTENIMIENTO'";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              Statement stmt = conn.createStatement()) {
 
             try (ResultSet rs = stmt.executeQuery(sqlExiste)) {
                 if (rs.next() && rs.getInt(1) > 0) {
-                    return; // ya está ajustada
+                    return;
                 }
             }
 
@@ -82,7 +58,6 @@ public class MantenimientoDAO {
                             "ADD COLUMN observacion VARCHAR(500) NULL, " +
                             "ADD COLUMN USUARIO_dni_usuario INT NULL");
 
-            // Datos de prueba: a qué mantenimiento pertenece cada actividad y cada cambio de estado
             String[][] actividades = {
                     {"MNT-001", "1", "2"}, {"MNT-002", "3", "4"}, {"MNT-003", "5", "7"}, {"MNT-005", "8", "9"}
             };
@@ -113,15 +88,12 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
 
 
-    // =====================================================
-    // Utilidades
-    // =====================================================
 
     private boolean hay(String valor) {
         return valor != null && !valor.trim().isEmpty();
@@ -142,13 +114,12 @@ public class MantenimientoDAO {
         }
     }
 
-    // Antes de agregar LIMIT se cuenta el total de filas
     private String paginar(String sql, List<String> params, Paginacion pag) {
         if (pag == null) {
             return sql;
         }
         int total = 0;
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
             asignar(pstmt, params, null);
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -156,14 +127,13 @@ public class MantenimientoDAO {
                     total = rs.getInt(1);
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         pag.setTotalRegistros(total);
         return sql + " LIMIT ?, ?";
     }
 
-    // "?, ?, ?" para un IN (...)
     private String marcadores(int cantidad) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < cantidad; i++) {
@@ -176,7 +146,6 @@ public class MantenimientoDAO {
         return arreglo == null ? 0 : arreglo.length;
     }
 
-    // Inserta una fila y devuelve el id autoincremental generado
     private int insertar(Connection conn, String sql, Object... valores) throws SQLException {
         try (PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             for (int i = 0; i < valores.length; i++) {
@@ -193,7 +162,6 @@ public class MantenimientoDAO {
         }
     }
 
-    // Registra un cambio de estado y lo deja como último historial del mantenimiento
     private void registrarHistorial(Connection conn, String codigo, String estado,
                                     String observacion, Integer dni) throws SQLException {
 
@@ -210,15 +178,11 @@ public class MantenimientoDAO {
         }
     }
 
-    // Duración en horas -> "HH:00:00" (la columna TIME admite más de 24 horas)
     public static String duracionTexto(int horas) {
         return String.format("%02d:00:00", horas);
     }
 
 
-    // =====================================================
-    // LISTADO
-    // =====================================================
 
     private final String SQL_MANTENIMIENTO =
             "SELECT m.codigo_mantenimiento, m.tipo, m.estado, m.fecha_programada, " +
@@ -255,10 +219,6 @@ public class MantenimientoDAO {
         return m;
     }
 
-    /*
-     * estado: estado exacto del mantenimiento | tipo: Preventivo / Correctivo
-     * buscar: código, título, segmento o landing station | desde / hasta: fecha programada
-     */
     public List<Mantenimiento> listarMantenimientos(String estado, String tipo, String buscar,
                                                     String desde, String hasta, Paginacion pag) {
 
@@ -294,14 +254,13 @@ public class MantenimientoDAO {
             params.add(hasta);
         }
 
-        // Primero lo que está en ejecución, luego lo programado y al final lo cerrado (más reciente primero)
         sql += "ORDER BY CASE m.estado WHEN 'En ejecución' THEN 0 WHEN 'Programado' THEN 1 ELSE 2 END, " +
                 "CASE WHEN m.estado IN ('En ejecución', 'Programado') THEN m.fecha_programada END ASC, " +
                 "m.fecha_programada DESC, m.codigo_mantenimiento";
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, pag);
@@ -312,24 +271,23 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
         return lista;
     }
 
-    // Cantidad de mantenimientos por estado (tarjetas del listado)
     public Map<String, Integer> contarPorEstado() {
         Map<String, Integer> mapa = new LinkedHashMap<>();
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT estado, COUNT(*) FROM MANTENIMIENTO GROUP BY estado");
              ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {
                 mapa.put(rs.getString(1), rs.getInt(2));
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return mapa;
@@ -341,7 +299,7 @@ public class MantenimientoDAO {
             return null;
         }
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      SQL_MANTENIMIENTO + "WHERE m.codigo_mantenimiento = ?")) {
 
@@ -353,7 +311,7 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -361,11 +319,7 @@ public class MantenimientoDAO {
     }
 
 
-    // =====================================================
-    // DETALLE: infraestructura, actividades e historial
-    // =====================================================
 
-    // Segmentos del mantenimiento (o todos si codigo es null), con el mantenimiento que tienen asignado
     public List<Segmento> listarSegmentos(String codigo) {
 
         List<Segmento> lista = new ArrayList<>();
@@ -384,7 +338,7 @@ public class MantenimientoDAO {
                 (codigo == null ? "" : "WHERE seg.MANTENIMIENTO_id_mantenimiento = ? ") +
                 "ORDER BY seg.codigo_segmento";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             if (codigo != null) {
@@ -410,14 +364,13 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
         return lista;
     }
 
-    // Landing stations del mantenimiento (o todas si codigo es null)
     public List<LandingStation> listarLandingStations(String codigo) {
 
         List<LandingStation> lista = new ArrayList<>();
@@ -429,7 +382,7 @@ public class MantenimientoDAO {
                 (codigo == null ? "" : "WHERE ls.MANTENIMIENTO_id_mantenimiento1 = ? ") +
                 "ORDER BY ls.id_landing";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             if (codigo != null) {
@@ -451,17 +404,13 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
         return lista;
     }
 
-    /*
-     * Servicios que pasan por los segmentos elegidos o por segmentos que salen/llegan
-     * a las landing stations elegidas (impacto del mantenimiento).
-     */
     public List<ServicioAfectado> listarServiciosAfectados(String[] estaciones, String[] segmentos) {
 
         List<ServicioAfectado> lista = new ArrayList<>();
@@ -505,7 +454,7 @@ public class MantenimientoDAO {
                 "c.id_cliente, c.razon_social, c.ruc " +
                 "ORDER BY s.id_servicio";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             asignar(pstmt, params, null);
@@ -526,14 +475,13 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
         return lista;
     }
 
-    // Servicios afectados por un mantenimiento ya registrado (según su infraestructura)
     public List<ServicioAfectado> listarServiciosAfectados(String codigo) {
         List<String> segs = new ArrayList<>();
         for (Segmento s : listarSegmentos(codigo)) {
@@ -546,7 +494,6 @@ public class MantenimientoDAO {
         return listarServiciosAfectados(ests.toArray(new String[0]), segs.toArray(new String[0]));
     }
 
-    // Actividades del mantenimiento: la principal y las registradas durante la ejecución
     public List<ActividadMantenimiento> listarActividades(String codigo) {
 
         List<ActividadMantenimiento> lista = new ArrayList<>();
@@ -562,7 +509,7 @@ public class MantenimientoDAO {
                 "OR a.id_actividad = m.ACTIVIDAD_MANTENIMIENTO_id_actividad " +
                 "ORDER BY principal DESC, a.fecha, a.hora, a.id_actividad";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -583,7 +530,7 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -601,7 +548,7 @@ public class MantenimientoDAO {
                 "WHERE h.MANTENIMIENTO_codigo_mantenimiento = ? " +
                 "ORDER BY h.fecha, h.id_historial";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -619,7 +566,7 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -627,11 +574,7 @@ public class MantenimientoDAO {
     }
 
 
-    // =====================================================
-    // CREAR (wizard de 4 pasos)
-    // =====================================================
 
-    // Siguiente código libre con el formato de la BD: MNT-001, MNT-002, ...
     private String generarCodigo(Connection conn) throws SQLException {
         String sql = "SELECT COALESCE(MAX(CAST(SUBSTRING(codigo_mantenimiento, 5) AS UNSIGNED)), 0) " +
                 "FROM MANTENIMIENTO WHERE codigo_mantenimiento LIKE 'MNT-%'";
@@ -642,22 +585,102 @@ public class MantenimientoDAO {
         }
     }
 
-    // Elementos elegidos que ya tienen otro mantenimiento Programado o En ejecución
-    public List<String> elementosOcupados(String[] estaciones, String[] segmentos) {
+    public String validarSeleccion(String tipo, String[] estaciones, String[] segmentos) {
 
+        List<String> noExisten = new ArrayList<>();
         List<String> ocupados = new ArrayList<>();
+        List<String> incompatibles = new ArrayList<>();
 
-        for (Segmento s : listarSegmentos(null)) {
-            if (contiene(segmentos, s.getCodigoSegmento()) && pendiente(s.getEstadoMantenimiento())) {
-                ocupados.add(s.getCodigoSegmento() + " (" + s.getCodigoMantenimiento() + ")");
+        List<Segmento> todosSegmentos = listarSegmentos(null);
+        List<LandingStation> todasEstaciones = listarLandingStations(null);
+
+        if (segmentos != null) {
+            for (String codigo : segmentos) {
+                Segmento s = null;
+                for (Segmento x : todosSegmentos) {
+                    if (x.getCodigoSegmento().equals(codigo)) {
+                        s = x;
+                    }
+                }
+                if (s == null) {
+                    noExisten.add(codigo);
+                } else if (pendiente(s.getEstadoMantenimiento())) {
+                    ocupados.add(s.getCodigoSegmento() + " (" + s.getCodigoMantenimiento() + ")");
+                } else if (!compatible(tipo, s.getEstado())) {
+                    incompatibles.add(s.getCodigoSegmento() + " (" + s.getEstado() + ")");
+                }
             }
         }
-        for (LandingStation ls : listarLandingStations(null)) {
-            if (contiene(estaciones, ls.getIdLanding()) && pendiente(ls.getEstadoMantenimiento())) {
-                ocupados.add(ls.getIdLanding() + " (" + ls.getCodigoMantenimiento() + ")");
+
+        if (estaciones != null) {
+            for (String id : estaciones) {
+                LandingStation ls = null;
+                for (LandingStation x : todasEstaciones) {
+                    if (x.getIdLanding().equals(id)) {
+                        ls = x;
+                    }
+                }
+                if (ls == null) {
+                    noExisten.add(id);
+                } else if (pendiente(ls.getEstadoMantenimiento())) {
+                    ocupados.add(ls.getIdLanding() + " (" + ls.getCodigoMantenimiento() + ")");
+                } else if (!compatible(tipo, ls.getEstado())) {
+                    incompatibles.add(ls.getIdLanding() + " (" + ls.getEstado() + ")");
+                }
             }
         }
-        return ocupados;
+
+        if (!noExisten.isEmpty()) {
+            return "Estos elementos no existen: " + String.join(", ", noExisten) + ".";
+        }
+        if (!ocupados.isEmpty()) {
+            return "Estos elementos ya tienen un mantenimiento pendiente: " + String.join(", ", ocupados) + ".";
+        }
+        if (!incompatibles.isEmpty()) {
+            return "Estos elementos no son compatibles con un mantenimiento " + tipo.toLowerCase()
+                    + ": " + String.join(", ", incompatibles) + ". " + estadosPermitidos(tipo);
+        }
+        return null;
+    }
+
+    public String validarCambioTipo(String codigo, String tipo) {
+
+        List<String> incompatibles = new ArrayList<>();
+
+        for (Segmento s : listarSegmentos(codigo)) {
+            if (!compatible(tipo, s.getEstado())) {
+                incompatibles.add(s.getCodigoSegmento() + " (" + s.getEstado() + ")");
+            }
+        }
+        for (LandingStation ls : listarLandingStations(codigo)) {
+            if (!compatible(tipo, ls.getEstado())) {
+                incompatibles.add(ls.getIdLanding() + " (" + ls.getEstado() + ")");
+            }
+        }
+
+        if (incompatibles.isEmpty()) {
+            return null;
+        }
+        return "No se puede cambiar a " + tipo.toLowerCase() + ": " + String.join(", ", incompatibles)
+                + " no son compatibles. " + estadosPermitidos(tipo);
+    }
+
+    public static boolean compatible(String tipo, String estadoElemento) {
+        if ("Preventivo".equals(tipo)) {
+            return "Operativo".equals(estadoElemento) || "Operativa".equals(estadoElemento);
+        }
+        if ("Correctivo".equals(tipo)) {
+            return "Degradado".equals(estadoElemento) || "Fuera de servicio".equals(estadoElemento)
+                    || "Inactiva".equals(estadoElemento);
+        }
+        return false;
+    }
+
+    public static String estadosPermitidos(String tipo) {
+        if ("Correctivo".equals(tipo)) {
+            return "Un mantenimiento correctivo solo admite segmentos Degradados o Fuera de servicio y Landing Stations Inactivas.";
+        }
+        return "Un mantenimiento preventivo solo admite segmentos Operativos y Landing Stations Operativas.";
     }
 
     private boolean contiene(String[] arreglo, String valor) {
@@ -675,11 +698,6 @@ public class MantenimientoDAO {
         return "Programado".equals(estadoMantenimiento) || "En ejecución".equals(estadoMantenimiento);
     }
 
-    /*
-     * Registra el mantenimiento en una transacción:
-     * actividad principal -> mantenimiento -> historial "Programado" -> asigna segmentos y landing stations.
-     * Devuelve el código generado o null si hubo un error.
-     */
     public String crearMantenimiento(String tipo, String titulo, String descripcion, String fecha,
                                      String hora, int horas, String[] estaciones, String[] segmentos,
                                      Integer dni) {
@@ -687,7 +705,7 @@ public class MantenimientoDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             String codigo = generarCodigo(conn);
@@ -739,7 +757,7 @@ public class MantenimientoDAO {
             conn.commit();
             return codigo;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             deshacer(conn);
@@ -750,9 +768,6 @@ public class MantenimientoDAO {
     }
 
 
-    // =====================================================
-    // EDITAR (solo si está Programado)
-    // =====================================================
 
     public boolean actualizarMantenimiento(String codigo, String tipo, String titulo, String descripcion,
                                            String fecha, String hora, int horas, Integer dni) {
@@ -760,7 +775,7 @@ public class MantenimientoDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int filas;
@@ -799,7 +814,7 @@ public class MantenimientoDAO {
             conn.commit();
             return true;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             deshacer(conn);
@@ -810,20 +825,13 @@ public class MantenimientoDAO {
     }
 
 
-    // =====================================================
-    // CAMBIOS DE ESTADO
-    // =====================================================
 
-    /*
-     * Programado -> En ejecución.
-     * Los segmentos del mantenimiento pasan a "En mantenimiento" (lo ven el Network Operator y el Supervisor).
-     */
     public boolean iniciarMantenimiento(String codigo, String observacion, Integer dni) {
 
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int filas;
@@ -851,7 +859,7 @@ public class MantenimientoDAO {
             conn.commit();
             return true;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             deshacer(conn);
@@ -861,14 +869,9 @@ public class MantenimientoDAO {
         }
     }
 
-    /*
-     * En ejecución -> Finalizado.
-     * Guarda el cierre (FINALIZACION_MANTENIMIENTO) y devuelve los segmentos al estado indicado.
-     */
     public boolean finalizarMantenimiento(String codigo, String resultado, String resumen, String observacion,
                                           String estadoSegmentos, Integer dni) {
 
-        // Estado de los servicios según cómo quedan los segmentos
         String estadoServicios;
         switch (estadoSegmentos) {
             case "Degradado":
@@ -884,7 +887,7 @@ public class MantenimientoDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             String estadoActual = null;
@@ -916,8 +919,6 @@ public class MantenimientoDAO {
                 pstmt.executeUpdate();
             }
 
-            // Solo los segmentos que siguen "En mantenimiento" (si el Network Operator registró
-            // una falla mientras tanto, se respeta ese estado)
             try (PreparedStatement pstmt = conn.prepareStatement(
                     "UPDATE SEGMENTO SET estado = ? " +
                             "WHERE MANTENIMIENTO_id_mantenimiento = ? AND estado = 'En mantenimiento'")) {
@@ -931,7 +932,7 @@ public class MantenimientoDAO {
             conn.commit();
             return true;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             deshacer(conn);
@@ -941,13 +942,12 @@ public class MantenimientoDAO {
         }
     }
 
-    // Programado -> Cancelado (el registro no se borra: queda en el historial)
     public boolean cancelarMantenimiento(String codigo, String motivo, Integer dni) {
 
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int filas;
@@ -968,7 +968,7 @@ public class MantenimientoDAO {
             conn.commit();
             return true;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             deshacer(conn);
@@ -979,9 +979,6 @@ public class MantenimientoDAO {
     }
 
 
-    // =====================================================
-    // ACTIVIDADES (bitácora durante la ejecución)
-    // =====================================================
 
     public boolean registrarActividad(String codigo, String titulo, String descripcion, String fecha,
                                       String hora, int horas, int minutos) {
@@ -991,7 +988,7 @@ public class MantenimientoDAO {
                 "SELECT ?, ?, ?, ?, ?, codigo_mantenimiento FROM MANTENIMIENTO " +
                 "WHERE codigo_mantenimiento = ? AND estado = 'En ejecución'";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, titulo.trim());
@@ -1003,15 +1000,13 @@ public class MantenimientoDAO {
 
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
         }
     }
 
-    // Borra una actividad registrada por error (solo mientras está En ejecución y si ningún
-    // mantenimiento la usa como actividad principal)
     public boolean borrarActividad(int idActividad, String codigo) {
 
         String sql = "DELETE a FROM ACTIVIDAD_MANTENIMIENTO a " +
@@ -1020,14 +1015,14 @@ public class MantenimientoDAO {
                 "AND NOT EXISTS (SELECT 1 FROM MANTENIMIENTO x " +
                 "WHERE x.ACTIVIDAD_MANTENIMIENTO_id_actividad = a.id_actividad)";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, idActividad);
             pstmt.setString(2, codigo);
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -1035,9 +1030,6 @@ public class MantenimientoDAO {
     }
 
 
-    // =====================================================
-    // Transacciones
-    // =====================================================
 
     private void deshacer(Connection conn) {
         if (conn != null) {
@@ -1084,7 +1076,7 @@ public class MantenimientoDAO {
                         "ORDER BY m.fecha_programada DESC " +
                         "LIMIT 1";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -1116,7 +1108,7 @@ public class MantenimientoDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 

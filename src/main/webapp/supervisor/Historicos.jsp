@@ -27,7 +27,7 @@
 
     String servlet = request.getContextPath() + "/SupervisorServlet";
 
-    // Promedio y pico de la utilización mensual en el periodo
+    
     double suma = 0, pico = 0;
     String mesPico = "—";
     for (IndicadorMes im : meses) {

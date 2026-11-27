@@ -20,7 +20,7 @@
     String servlet = request.getContextPath() + "/MantenimientoServlet";
     String listar = servlet + "?action=listar";
 
-    // estado, clase de la tarjeta, texto, opción del menú
+    
     String[][] tarjetas = {
             {"Programado", "", "Por ejecutar", "programado"},
             {"En ejecución", "warn", "Trabajos en curso", "ejecucion"},
@@ -59,7 +59,6 @@
             <a class="primary" href="<%= servlet %>?action=formCrear">Nuevo mantenimiento</a>
         </div>
 
-        <!-- Tarjetas por estado: también filtran el listado -->
         <section class="stats cols-5">
             <% for (String[] t : tarjetas) {
                    Integer cantidad = porEstado == null ? null : porEstado.get(t[0]); %>

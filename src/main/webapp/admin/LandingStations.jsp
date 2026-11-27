@@ -18,7 +18,7 @@
     String servlet = request.getContextPath() + "/LandingStationServlet";
     String listar = servlet + "?action=lista";
 
-    // Mensaje que dejó el Servlet en sesión: se muestra una sola vez y se borra (F5 no lo repite)
+    
     String msg = (String) session.getAttribute("msg");
     session.removeAttribute("msg");
     String idMsg = session.getAttribute("idMsg") == null ? "" : (String) session.getAttribute("idMsg");
@@ -44,6 +44,10 @@
                 <h1>Landing Stations</h1>
                 <p class="small">Puntos donde los cables submarinos se conectan con la red terrestre.</p>
             </div>
+              <a class="ghost"
+                       href="<%= request.getContextPath() %>/ReporteLandingStationServlet">
+                        Descargar PDF
+                    </a>
             <a class="primary" href="<%= servlet %>?action=formCrear">Registrar landing station</a>
         </div>
 
@@ -177,7 +181,6 @@
     </main>
 </div>
 
-<%-- Confirmación para eliminar (se abre con el enlace #eliminar-..., sin JavaScript) --%>
 <% for (LandingStation ls : estaciones) {
     if (ls.getDependencias() > 0) continue; %>
 <div id="eliminar-<%= ls.getIdLanding() %>" class="overlay">

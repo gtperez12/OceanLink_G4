@@ -9,7 +9,7 @@
 <%@ page import="beans.SolicitudCapacidad" %>
 <%@ include file="badges.jspf" %>
 <%!
-    // Valor de un campo: lo que se envió en el formulario, o el de la solicitud que se edita
+    
     String valor(Map<String, String[]> valores, String campo, String porDefecto) {
         if (valores != null && valores.get(campo) != null && valores.get(campo).length > 0) {
             return valores.get(campo)[0];

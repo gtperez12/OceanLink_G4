@@ -1,6 +1,5 @@
 package beans;
 
-// Cliente con al menos un servicio afectado (RF35)
 public class ClienteAfectado {
 
     private int idCliente;
@@ -97,7 +96,6 @@ public class ClienteAfectado {
         this.incidencias = incidencias;
     }
 
-    // Interrumpido si algún segmento de sus rutas está Fuera de servicio; si no, Degradado
     public String getSituacion() {
         return tramosFueraServicio > 0 ? "Interrumpido" : "Degradado";
     }

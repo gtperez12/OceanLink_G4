@@ -70,7 +70,6 @@ public class Servicio {
         this.fechaActivacion = fechaActivacion;
     }
 
-    // SRV-010
     public String getCodigo() {
         return String.format("SRV-%03d", idServicio);
     }

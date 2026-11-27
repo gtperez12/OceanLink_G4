@@ -23,11 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/*
- * Controlador del rol Supervisor (RF32 - RF39).
- * El Supervisor solo consulta información: todas las acciones son GET y ninguna modifica la BD.
- * Los listados se paginan en el servidor (parámetro "pagina", 10 filas por página).
- */
 @WebServlet(name = "SupervisorServlet", value = "/SupervisorServlet")
 public class SupervisorServlet extends HttpServlet {
 
@@ -57,7 +52,6 @@ public class SupervisorServlet extends HttpServlet {
         switch (action) {
 
 
-            // RF32, RF33, RF34, RF36, RF37: vista general de la red
             case "dashboard":
 
                 request.setAttribute("segmentosPorEstado", dao.contarSegmentosPorEstado());
@@ -76,7 +70,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF33, RF37: segmentos y su nivel de utilización
             case "segmentos":
 
                 String buscar = request.getParameter("buscar");
@@ -105,7 +98,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // Detalle de un segmento: capacidad, incidencias, servicios, mantenimientos e histórico
             case "detalleSegmento":
 
                 String codigo = request.getParameter("codigo");
@@ -128,12 +120,10 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF32: Landing Stations
             case "landing":
 
                 String buscarLs = request.getParameter("buscar");
                 String estadoLs = request.getParameter("estado");
-                // "activas": solo estaciones con incidencias activas (tarjeta "Con incidencias activas")
                 String incidenciasLs = "activas".equals(request.getParameter("incidencias")) ? "activas" : null;
 
                 Paginacion pagLs = new Paginacion(request.getParameter("pagina"));
@@ -153,7 +143,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF34: incidencias activas y su severidad
             case "incidencias":
 
                 String severidad = request.getParameter("severidad");
@@ -179,7 +168,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF35: servicios y clientes afectados (dos tablas, cada una con su paginación)
             case "afectados":
 
                 String buscarAf = request.getParameter("buscar");
@@ -194,7 +182,6 @@ public class SupervisorServlet extends HttpServlet {
                 List<ClienteAfectado> clientesAf = dao.listarClientesAfectados(buscarAf, incidencia, null, null,
                         null, situacion, pagCli);
 
-                // cada tabla conserva la página en la que está la otra
                 pagServ.setUrl(armarUrl(request, "afectados", "buscar", buscarAf, "incidencia", incidencia,
                         "situacion", situacion, "paginaCli", String.valueOf(pagCli.getPagina())));
                 pagCli.setUrl(armarUrl(request, "afectados", "buscar", buscarAf, "incidencia", incidencia,
@@ -218,7 +205,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF36: mantenimientos programados y realizados
             case "mantenimientos":
 
                 String estadoMnt = request.getParameter("estado");
@@ -243,7 +229,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF38: reportes con criterios y filtros
             case "reporte":
 
                 cargarReporte(request, dao);
@@ -253,7 +238,6 @@ public class SupervisorServlet extends HttpServlet {
                 break;
 
 
-            // RF39: indicadores históricos de operación
             case "historicos":
 
                 String desdeH = request.getParameter("desde");
@@ -261,7 +245,6 @@ public class SupervisorServlet extends HttpServlet {
                 String segmentoH = request.getParameter("segmento");
                 String tipoH = request.getParameter("tipo");
 
-                // por defecto: desde el primer mes con historial hasta hoy
                 if (!esFecha(desdeH)) {
                     desdeH = dao.obtenerPrimerMesHistorial();
                     if (desdeH == null) {
@@ -299,10 +282,6 @@ public class SupervisorServlet extends HttpServlet {
         }
     }
 
-    /*
-     * RF38: arma el reporte elegido. Cada tipo reutiliza las consultas de su página,
-     * con los filtros del formulario. El detalle del reporte se pagina igual que los listados.
-     */
     private void cargarReporte(HttpServletRequest request, SupervisorDAO dao) throws IOException {
 
         String tipo = request.getParameter("tipo");
@@ -314,9 +293,8 @@ public class SupervisorServlet extends HttpServlet {
         String segmento = request.getParameter("segmento");
         String landing = request.getParameter("landing");
         String severidad = request.getParameter("severidad");
-        String estado = request.getParameter("estado");   // "abiertas" o "cerradas"
+        String estado = request.getParameter("estado");
 
-        // por defecto: desde el inicio de hace dos meses hasta hoy
         if (!esFecha(desde)) {
             desde = java.time.LocalDate.now().minusMonths(2).withDayOfMonth(1).toString();
         }
@@ -336,7 +314,6 @@ public class SupervisorServlet extends HttpServlet {
             switch (tipo) {
 
                 case "red":
-                    // situación actual: no depende de las fechas
                     request.setAttribute("segmentosPorEstado", dao.contarSegmentosPorEstado());
                     request.setAttribute("landingPorEstado", dao.contarLandingPorEstado());
                     request.setAttribute("incidenciasPorSeveridad", dao.contarIncidenciasPor("severidad", "abiertas", null, null, null, null, null));
@@ -347,7 +324,6 @@ public class SupervisorServlet extends HttpServlet {
                 case "utilizacion":
                     List<UtilizacionHist> registros = dao.listarHistorialUtilizacion(segmento, landing, desde, hasta);
 
-                    // un resumen por segmento (primer mes, último mes y máximo del periodo)
                     Map<String, UtilizacionSegmento> porSegmento = new LinkedHashMap<>();
                     for (UtilizacionHist u : registros) {
                         UtilizacionSegmento us = porSegmento.get(u.getCodigoSegmento());
@@ -364,19 +340,16 @@ public class SupervisorServlet extends HttpServlet {
                     request.setAttribute("resumenSegmentos", resumen);
                     request.setAttribute("meses", dao.listarIndicadoresMensuales(segmento, landing, desde, hasta));
 
-                    // este detalle se arma en Java (no es una sola consulta), por eso se pagina la lista
                     pag.setTotalRegistros(resumen.size());
                     request.setAttribute("detalle", resumen.subList(pag.getInicio(), pag.getFin()));
                     break;
 
                 case "afectados":
-                    // situación actual de las incidencias activas (filtros: segmento, landing, severidad)
                     List<ServicioAfectado> todos = dao.listarServiciosAfectados(null, null, severidad, segmento,
                             landing, null, 0, null);
                     List<ClienteAfectado> clientes = dao.listarClientesAfectados(null, null, severidad, segmento,
                             landing, null, pag);
 
-                    // servicios e incidencias de cada cliente de la página
                     for (ClienteAfectado ca : clientes) {
                         List<String> codServicios = new ArrayList<>();
                         List<String> codIncidencias = new ArrayList<>();
@@ -407,10 +380,9 @@ public class SupervisorServlet extends HttpServlet {
                     request.setAttribute("detalle", dao.listarMantenimientos(estado, null, desde, hasta, segmento, landing, pag));
                     break;
 
-                default: // incidencias
+                default:
                     tipo = "incidencias";
                     request.setAttribute("registradas", dao.contarIncidencias(estado, severidad, segmento, landing, desde, hasta));
-                    // si se filtró por "cerradas" no puede haber activas
                     request.setAttribute("activas", "cerradas".equals(estado) ? 0
                             : dao.contarIncidencias("abiertas", severidad, segmento, landing, desde, hasta));
                     request.setAttribute("porSeveridad", dao.contarIncidenciasPor("severidad", estado, severidad, segmento, landing, desde, hasta));
@@ -435,7 +407,6 @@ public class SupervisorServlet extends HttpServlet {
     }
 
 
-    // Solo entra el usuario con sesión y rol Supervisor (regla de negocio 8)
     private Usuario usuarioSesion(HttpServletRequest request) {
         Usuario u = (Usuario) request.getSession().getAttribute("usuarioSesion");
         if (u == null || u.getRol() == null || u.getRol().getIdRol() != ROL_SUPERVISOR) {
@@ -445,11 +416,6 @@ public class SupervisorServlet extends HttpServlet {
     }
 
 
-    /*
-     * Enlace a una acción con sus filtros (solo los que tienen valor), listo para agregarle
-     * "pagina=N". Se pasa en pares: nombre, valor, nombre, valor...
-     * Ejemplo: /OCEANLINK/SupervisorServlet?action=segmentos&estado=Degradado&
-     */
     private String armarUrl(HttpServletRequest request, String action, String... filtros) throws IOException {
         String url = request.getContextPath() + "/SupervisorServlet?action=" + action + "&";
         for (int i = 0; i + 1 < filtros.length; i += 2) {

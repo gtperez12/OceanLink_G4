@@ -1,15 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="beans.Paginacion" %>
-<%--
-    Barra de paginación que usan todos los roles. Se incluye debajo de la tabla con:
-        <jsp:include page="/paginacion.jsp">
-            <jsp:param name="atributo" value="paginacion"/>    (nombre del objeto Paginacion en el request)
-            <jsp:param name="parametro" value="pagina"/>       (nombre del parámetro de la página en el enlace)
-            <jsp:param name="etiqueta" value="segmentos"/>     (texto: "Mostrando 1 a 10 de 24 segmentos")
-            <jsp:param name="ancla" value="clientes"/>         (opcional: vuelve a esa sección de la página)
-        </jsp:include>
-    El Servlet arma el objeto Paginacion y el DAO usa LIMIT ?, ? con él.
---%>
 <%
     String atributo = request.getParameter("atributo") == null ? "paginacion" : request.getParameter("atributo");
     String parametro = request.getParameter("parametro") == null ? "pagina" : request.getParameter("parametro");
@@ -34,7 +24,7 @@
         <% } %>
 
         <%
-            // Se muestran la primera, la última y las páginas cercanas a la actual
+            
             for (int p = 1; p <= ultima; p++) {
                 if (p == 1 || p == ultima || (p >= actual - 1 && p <= actual + 1)) {
                     if (p == actual) {

@@ -17,16 +17,11 @@ import java.net.URLEncoder;
 import java.util.Arrays;
 import java.util.List;
 
-/*
- * Administrador: CRUD de segmentos de fibra submarina.
- *   C - formCrear / crear      R - lista (filtros + paginación)
- *   U - editar / actualizar    D - borrar (solo si ninguna ruta, incidencia, reserva ni histórico lo usa)
- */
 @WebServlet(name = "SegmentoServlet", value = "/SegmentoServlet")
 public class SegmentoServlet extends HttpServlet {
 
     private static final int ROL_ADMINISTRADOR = 1;
-    private static final double CAPACIDAD_MAXIMA = 100000;   // Gbps
+    private static final double CAPACIDAD_MAXIMA = 100000;
 
     static final List<String> ESTADOS = Arrays.asList("Operativo", "Degradado", "En mantenimiento", "Fuera de servicio");
 
@@ -65,7 +60,7 @@ public class SegmentoServlet extends HttpServlet {
                 break;
             }
 
-            default: {   // lista
+            default: {
                 String buscar = request.getParameter("buscar");
                 String estado = request.getParameter("estado");
                 String landing = request.getParameter("landing");
@@ -237,8 +232,6 @@ public class SegmentoServlet extends HttpServlet {
     }
 
 
-    // Mensaje para la siguiente vista: se guarda en sesión antes del sendRedirect y la vista
-    // lo borra después de mostrarlo, así al presionar F5 ya no vuelve a aparecer.
     private void mensaje(HttpServletRequest request, String nombre, String valor) {
         request.getSession().setAttribute(nombre, valor);
     }

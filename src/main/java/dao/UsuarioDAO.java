@@ -5,35 +5,27 @@ import beans.Rol;
 import beans.Paginacion;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.PreparedStatement;
 import java.util.ArrayList;
 
-public class UsuarioDAO {
+public class UsuarioDAO extends BaseDao {
 
     private String ultimoError;
 
-    // Mensaje del último error de la base de datos (para mostrarlo en la vista)
     public String getUltimoError() {
         return ultimoError;
     }
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection("jdbc:mysql://localhost:3306/mibasededatos", "root", "root");
-    }
 
-    // ¿Ya existe un usuario con ese DNI?
     public boolean existeDni(int dni) {
         return obtenerUsuarioPorDni(dni) != null;
     }
 
-    // ¿Otro usuario (distinto de dniExcluido) ya usa ese correo?
     public boolean existeCorreo(String correo, int dniExcluido) {
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT COUNT(*) FROM USUARIO WHERE correo = ? AND dni_usuario <> ?")) {
             pstmt.setString(1, correo.trim());
@@ -41,14 +33,12 @@ public class UsuarioDAO {
             try (ResultSet rs = pstmt.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
     }
 
-    // Registros que el usuario dejó en el sistema (solicitudes e historiales).
-    // Si tiene alguno no se elimina: se desactiva, para no perder quién hizo cada cambio.
     public int contarRegistros(int dni) {
         String[] consultas = {
                 "SELECT COUNT(*) FROM SOLICITUD_CAPACIDAD WHERE USUARIO_id_usuario = ?",
@@ -57,7 +47,7 @@ public class UsuarioDAO {
                 "SELECT COUNT(*) FROM HIST_MANTENIMIENTO WHERE USUARIO_dni_usuario = ?"
         };
         int total = 0;
-        try (Connection conn = conectar()) {
+        try (Connection conn = this.getConnection()) {
             for (String sql : consultas) {
                 try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                     pstmt.setInt(1, dni);
@@ -67,19 +57,17 @@ public class UsuarioDAO {
                         }
                     }
                 } catch (SQLException e) {
-                    // la columna aún no existe en esta BD: no cuenta
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return total;
     }
 
-    // Cantidad de usuarios (todos o por estado) para las tarjetas de la gestión de usuarios
     public int contarUsuarios(String estado) {
         String sql = "SELECT COUNT(*) FROM USUARIO" + (estado == null ? "" : " WHERE estado = ?");
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             if (estado != null) {
                 pstmt.setString(1, estado);
@@ -87,7 +75,7 @@ public class UsuarioDAO {
             try (ResultSet rs = pstmt.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             return 0;
         }
@@ -98,18 +86,10 @@ public class UsuarioDAO {
     }
 
 
-    /*
-     * Lista de usuarios con los filtros de la vista Gestión de usuarios.
-     * buscar: nombre, apellidos, DNI o correo | rol: id del rol | estado: Activo o Inactivo
-     * pag: null = todos; si no, primero se cuenta el total y luego se usa LIMIT ?, ?
-     */
     public ArrayList<Usuario> obtenerListaUsuarios(String buscar, String rol, String estado, Paginacion pag) {
 
         ArrayList<Usuario> listaUsuarios = new ArrayList<>();
 
-        String user = "root";
-        String pass = "root";
-        String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
         String sql = "SELECT * FROM USUARIO WHERE 1 = 1 ";
         ArrayList<String> params = new ArrayList<>();
@@ -133,11 +113,9 @@ public class UsuarioDAO {
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection conn = DriverManager.getConnection(url, user, pass)) {
+            try (Connection conn = this.getConnection()) {
 
-                // Paginación: total de usuarios con los mismos filtros
                 if (pag != null) {
                     try (PreparedStatement pstmt =
                                  conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
@@ -207,7 +185,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (ClassNotFoundException | SQLException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -222,14 +200,10 @@ public class UsuarioDAO {
 
         try {
 
-            String user = "root";
-            String pass = "root";
-            String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "SELECT * FROM USUARIO WHERE dni_usuario = ?";
@@ -282,7 +256,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
 
             e.printStackTrace();
         }
@@ -301,14 +275,10 @@ public class UsuarioDAO {
 
         try {
 
-            String user = "root";
-            String pass = "root";
-            String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "UPDATE USUARIO SET " +
@@ -338,7 +308,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -357,20 +327,16 @@ public class UsuarioDAO {
 
         try {
 
-            String user = "root";
-            String pass = "root";
-            String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "INSERT INTO USUARIO " +
                                 "(dni_usuario, nombre, apellido_1, apellido_2, " +
                                 "correo, password, estado, ROL_id_rol) " +
-                                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                                "VALUES (?, ?, ?, ?, ?, SHA2(?, 256), ?, ?)";
 
                 try (PreparedStatement pstmt =
                              conn.prepareStatement(sql)) {
@@ -395,7 +361,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -407,14 +373,10 @@ public class UsuarioDAO {
 
         try {
 
-            String user = "root";
-            String pass = "root";
-            String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "DELETE FROM USUARIO WHERE dni_usuario = ?";
@@ -428,7 +390,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -440,14 +402,10 @@ public class UsuarioDAO {
 
         try {
 
-            String user = "root";
-            String pass = "root";
-            String url = "jdbc:mysql://localhost:3306/mibasededatos";
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
 
             try (Connection conn =
-                         DriverManager.getConnection(url, user, pass)) {
+                         this.getConnection()) {
 
                 String sql =
                         "UPDATE USUARIO " +
@@ -466,7 +424,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -474,18 +432,14 @@ public class UsuarioDAO {
     }
 
 
-    // =====================================================
-    // PERFIL (cada usuario edita sus propios datos y su foto)
-    // =====================================================
 
-    // Agrega las columnas de la foto si la BD todavía no las tiene (una sola vez al iniciar)
     public void prepararTablas() {
 
         String sql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS " +
                 "WHERE TABLE_SCHEMA = DATABASE() AND UPPER(TABLE_NAME) = 'USUARIO' " +
                 "AND UPPER(COLUMN_NAME) = 'FOTO'";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              Statement stmt = conn.createStatement()) {
 
             try (ResultSet rs = stmt.executeQuery(sql)) {
@@ -497,7 +451,7 @@ public class UsuarioDAO {
                     "ADD COLUMN foto MEDIUMBLOB NULL, " +
                     "ADD COLUMN foto_tipo VARCHAR(50) NULL");
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
@@ -505,7 +459,7 @@ public class UsuarioDAO {
 
     public boolean tieneFoto(int dni) {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT COUNT(*) FROM USUARIO WHERE dni_usuario = ? AND foto IS NOT NULL")) {
 
@@ -514,7 +468,7 @@ public class UsuarioDAO {
                 return rs.next() && rs.getInt(1) > 0;
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
@@ -523,7 +477,7 @@ public class UsuarioDAO {
 
     public byte[] obtenerFoto(int dni) {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT foto FROM USUARIO WHERE dni_usuario = ?")) {
 
@@ -534,7 +488,7 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
@@ -543,7 +497,7 @@ public class UsuarioDAO {
 
     public String obtenerTipoFoto(int dni) {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT foto_tipo FROM USUARIO WHERE dni_usuario = ?")) {
 
@@ -554,20 +508,19 @@ public class UsuarioDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
     }
 
 
-    // Datos que el usuario puede cambiar en su perfil (no cambia su rol ni su estado)
     public boolean actualizarPerfil(int dni, String nombre, String apellido1, String apellido2, String correo) {
 
         String sql = "UPDATE USUARIO SET nombre = ?, apellido_1 = ?, apellido_2 = ?, correo = ? " +
                 "WHERE dni_usuario = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, nombre);
@@ -577,7 +530,7 @@ public class UsuarioDAO {
             pstmt.setInt(5, dni);
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -585,10 +538,9 @@ public class UsuarioDAO {
     }
 
 
-    // foto = null quita la foto
     public boolean guardarFoto(int dni, byte[] foto, String tipo) {
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "UPDATE USUARIO SET foto = ?, foto_tipo = ? WHERE dni_usuario = ?")) {
 
@@ -597,7 +549,7 @@ public class UsuarioDAO {
             pstmt.setInt(3, dni);
             return pstmt.executeUpdate() > 0;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;

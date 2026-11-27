@@ -18,7 +18,7 @@
     String idLanding = request.getParameter("id_landing");
     String estadoSegmento = request.getParameter("estado_segmento");
 
-    // 2026-10-21T14:20 -> 21/10/2026 14:20
+    
     String fechaMostrar = fecha;
     if (fecha != null && fecha.length() >= 16) {
         fechaMostrar = fecha.substring(8, 10) + "/" + fecha.substring(5, 7) + "/"
@@ -46,7 +46,6 @@
 </jsp:include>
 
     <main class="content">
-        <%-- "Volver" reenvía los mismos datos al Servlet (formulario de abajo), sin JavaScript --%>
         <button type="submit" form="formConfirmar" formaction="<%= servlet %>?action=volverFormulario" class="back-link">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
             Volver a editar los datos
@@ -131,7 +130,6 @@
             </aside>
         </div>
 
-        <!-- Los datos de la incidencia se envían al Servlet para guardarlos -->
         <form id="formConfirmar" class="card footer-action" method="post" action="<%= servlet %>?action=crear"
               style="border-top: 1px solid var(--border)">
             <input type="hidden" name="titulo" value="<%= texto(titulo) %>">

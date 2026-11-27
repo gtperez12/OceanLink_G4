@@ -19,17 +19,14 @@
 
     <div class="contenedor">
 
-        <!-- LOGO DE OCEANLINK -->
         <img src="<%= request.getContextPath() %>/OLogo.png"
              alt="OceanLink"
              class="logo">
 
-        <!-- ICONO DE CONFIRMACION -->
         <div class="icono">
             &#10003;
         </div>
 
-        <!-- MENSAJE -->
         <h1>¡Contraseña actualizada!</h1>
 
         <p>
@@ -41,7 +38,6 @@
             utilizando tu nueva contraseña.
         </p>
 
-        <!-- REGRESAR AL LOGIN -->
         <a href="<%= request.getContextPath() %>/login/loginIndex.jsp"
            class="boton">
             Volver al inicio de sesión

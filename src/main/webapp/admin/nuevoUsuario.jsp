@@ -4,7 +4,7 @@
     String servlet = request.getContextPath() + "/UsuarioServlet";
     String error = (String) request.getAttribute("error");
 
-    // Valores previos (si se vuelve al formulario por un error)
+    
     String dni = request.getParameter("dni") == null ? "" : request.getParameter("dni");
     String nombre = request.getParameter("nombre") == null ? "" : request.getParameter("nombre");
     String apellido1 = request.getParameter("apellido1") == null ? "" : request.getParameter("apellido1");

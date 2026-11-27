@@ -27,7 +27,7 @@
     String codigo = m.getCodigoMantenimiento();
     String estado = m.getEstado();
 
-    // Flujo del mantenimiento (un cancelado termina en el segundo paso)
+    
     String[] flujo = "Cancelado".equals(estado)
             ? new String[]{"Programado", "Cancelado"}
             : new String[]{"Programado", "En ejecución", "Finalizado"};
@@ -41,11 +41,11 @@
         if ("Activo".equals(s.getEstado())) serviciosActivos++;
     }
 
-    // Mensaje que dejó el Servlet en sesión: se muestra una sola vez y se borra (F5 no lo repite)
+    
     String msg = (String) session.getAttribute("msg");
     session.removeAttribute("msg");
 
-    // Valores del formulario de actividad (si hubo un error se muestran de nuevo)
+    
     String errorActividad = (String) request.getAttribute("errorActividad");
     String actTitulo = errorActividad == null ? "" : request.getParameter("titulo");
     String actDescripcion = errorActividad == null ? "" : request.getParameter("descripcion");
@@ -241,7 +241,6 @@
             </div>
 
             <% if (m.isEnEjecucion()) { %>
-            <!-- CREATE: actividad del mantenimiento -->
             <form class="panel-form" method="post" action="<%= servlet %>#actividades">
                 <input type="hidden" name="action" value="registrarActividad">
                 <input type="hidden" name="codigo" value="<%= codigo %>">
@@ -365,7 +364,6 @@
 <% if (m.isEnEjecucion()) {
        for (ActividadMantenimiento a : actividades) {
            if (!a.isBorrable()) continue; %>
-<!-- DELETE: confirmación para borrar una actividad (sin JavaScript, se abre con el enlace #dialogoBorrar...) -->
 <div id="dialogoBorrar<%= a.getIdActividad() %>" class="overlay">
     <div class="modal">
         <form method="post" action="<%= servlet %>">
@@ -388,7 +386,6 @@
    } %>
 
 <% if (m.isProgramado()) { %>
-<!-- UPDATE: Programado -> En ejecución -->
 <div id="dialogoIniciar" class="overlay">
     <div class="modal" style="width: min(560px, 94vw)">
         <form method="post" action="<%= servlet %>">
@@ -422,13 +419,16 @@
 
             <div class="botones" style="margin-top: 20px; justify-content: flex-end">
                 <a href="#" class="ghost">Volver</a>
+                <% if (m.getFechaProgramada().compareTo(hoy) > 0) { %>
+                <a href="<%= servlet %>?action=editar&codigo=<%= url(codigo) %>" class="primary">Editar programación</a>
+                <% } else { %>
                 <button type="submit" class="primary">Confirmar inicio</button>
+                <% } %>
             </div>
         </form>
     </div>
 </div>
 
-<!-- DELETE lógico: Programado -> Cancelado -->
 <div id="dialogoCancelar" class="overlay">
     <div class="modal" style="width: min(560px, 94vw)">
         <form method="post" action="<%= servlet %>">

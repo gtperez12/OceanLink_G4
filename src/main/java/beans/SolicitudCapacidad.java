@@ -168,17 +168,14 @@ public class SolicitudCapacidad {
         this.capacidadReservada = capacidadReservada;
     }
 
-    // SOL-004
     public String getCodigo() {
         return String.format("SOL-%03d", idSolicitud);
     }
 
-    // "Lurín → Balboa"
     public String getTramo() {
         return nombreCorto(nombreOrigen) + " → " + nombreCorto(nombreDestino);
     }
 
-    // Ya tiene reservada toda la capacidad pedida en su ruta
     public boolean isReservada() {
         return capacidadReservada > 0;
     }

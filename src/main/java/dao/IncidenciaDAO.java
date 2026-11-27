@@ -9,7 +9,6 @@ import beans.Segmento;
 import beans.Servicio;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -20,11 +19,8 @@ import java.util.List;
 
 
 
-public class IncidenciaDAO {
+public class IncidenciaDAO extends BaseDao {
 
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
 
 
     public static final String[] FLUJO = {
@@ -45,10 +41,6 @@ public class IncidenciaDAO {
     }
 
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
 
 
@@ -65,13 +57,13 @@ public class IncidenciaDAO {
         String sqlGuardar =
                 "INSERT INTO USUARIO (dni_usuario, nombre, apellido_1, apellido_2, " +
                         "correo, password, estado, ROL_id_rol) " +
-                        "VALUES (?, ?, ?, ?, ?, 'iweb', 'Activo', 3) " +
+                        "VALUES (?, ?, ?, ?, ?, SHA2('iweb', 256), 'Activo', 3) " +
                         "ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), " +
                         "apellido_1 = VALUES(apellido_1), apellido_2 = VALUES(apellido_2), " +
-                        "correo = VALUES(correo), password = 'iweb', " +
+                        "correo = VALUES(correo), password = SHA2('iweb', 256), " +
                         "estado = 'Activo', ROL_id_rol = 3";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              Statement stmt = conn.createStatement();
              PreparedStatement psExiste = conn.prepareStatement(sqlExiste);
              PreparedStatement psGuardar = conn.prepareStatement(sqlGuardar)) {
@@ -84,7 +76,7 @@ public class IncidenciaDAO {
                 psExiste.setString(1, u[4]);
                 try (ResultSet rs = psExiste.executeQuery()) {
                     if (rs.next() && rs.getInt(1) > 0) {
-                        continue; // ya existe, no se toca
+                        continue;
                     }
                 }
 
@@ -98,7 +90,7 @@ public class IncidenciaDAO {
                 System.out.println("OCEANLINK - usuario Network Operator creado: " + u[4]);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
@@ -115,12 +107,12 @@ public class IncidenciaDAO {
                         "AND UPPER(TABLE_NAME) = 'HIST_INCIDENCIA' " +
                         "AND UPPER(COLUMN_NAME) = 'INCIDENCIA_CODIGO_INCIDENCIA'";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              Statement stmt = conn.createStatement()) {
 
             try (ResultSet rs = stmt.executeQuery(sqlExiste)) {
                 if (rs.next() && rs.getInt(1) > 0) {
-                    return; // ya está ajustada
+                    return;
                 }
             }
 
@@ -160,7 +152,7 @@ public class IncidenciaDAO {
 
             System.out.println("OCEANLINK - HIST_INCIDENCIA ajustada para el Network Operator");
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
@@ -207,7 +199,7 @@ public class IncidenciaDAO {
                         "LEFT JOIN LANDING_STATION d ON seg.LANDING_STATION_id_destino = d.id_landing " +
                         "WHERE i.codigo_incidencia = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -229,7 +221,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -250,7 +242,7 @@ public class IncidenciaDAO {
                         "WHERE seg.codigo_segmento IN " + SQL_SEGMENTOS_INCIDENCIA + " " +
                         "ORDER BY seg.codigo_segmento";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -267,7 +259,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -291,7 +283,7 @@ public class IncidenciaDAO {
                         "AND rhs.SEGMENTO_codigo_segmento IN " + SQL_SEGMENTOS_INCIDENCIA + " " +
                         "ORDER BY s.id_servicio";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -309,7 +301,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -332,7 +324,7 @@ public class IncidenciaDAO {
                         "GROUP BY c.id_cliente, c.razon_social, c.ruc, c.correo " +
                         "ORDER BY c.razon_social";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -350,7 +342,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -378,7 +370,7 @@ public class IncidenciaDAO {
         }
         sql.append(")");
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
 
             for (int i = 0; i < segmentos.length; i++) {
@@ -391,7 +383,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -404,7 +396,6 @@ public class IncidenciaDAO {
         return listarHistorial(codigo, severidad, desde, hasta, orden, null);
     }
 
-    // Con paginación: pag != null agrega LIMIT y guarda el total en pag
     public List<HistorialIncidencia> listarHistorial(
             String codigo, String severidad, String desde, String hasta, String orden, Paginacion pag) {
 
@@ -455,7 +446,7 @@ public class IncidenciaDAO {
             sql.append(" LIMIT ?, ?");
         }
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
 
             for (int i = 0; i < parametros.size(); i++) {
@@ -481,7 +472,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -495,7 +486,7 @@ public class IncidenciaDAO {
                 "SELECT DATE_FORMAT(MAX(fecha), '%Y-%m-%dT%H:%i') " +
                         "FROM HIST_INCIDENCIA WHERE INCIDENCIA_codigo_incidencia = ?";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, codigo);
@@ -506,7 +497,7 @@ public class IncidenciaDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 
@@ -592,7 +583,7 @@ public class IncidenciaDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             String codigo = generarCodigo(conn);
@@ -646,7 +637,7 @@ public class IncidenciaDAO {
             conn.commit();
             return codigo;
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             try {
@@ -672,7 +663,7 @@ public class IncidenciaDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int idHistorial = insertarHistorial(conn, codigo, nuevoEstado, null,
@@ -693,7 +684,7 @@ public class IncidenciaDAO {
 
             conn.commit();
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             try {
                 if (conn != null) conn.rollback();
@@ -720,7 +711,7 @@ public class IncidenciaDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             int idHistorial = insertarHistorial(conn, codigo, "Servicio restaurado", fecha,
@@ -757,7 +748,7 @@ public class IncidenciaDAO {
 
             conn.commit();
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             try {
                 if (conn != null) conn.rollback();
@@ -779,7 +770,7 @@ public class IncidenciaDAO {
         Connection conn = null;
 
         try {
-            conn = conectar();
+            conn = this.getConnection();
             conn.setAutoCommit(false);
 
             String[] sentencias = {
@@ -797,7 +788,7 @@ public class IncidenciaDAO {
 
             conn.commit();
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             try {
                 if (conn != null) conn.rollback();
@@ -814,13 +805,9 @@ public class IncidenciaDAO {
     }
 
 
-    // =========================================================
-    // PAGINACIÓN EN EL SERVIDOR (igual que en el Supervisor):
-    // primero se cuenta el total y luego se agrega "LIMIT ?, ?"
-    // =========================================================
 
     private int contarFilas(String sql, List<?> parametros) {
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM (" + sql + ") AS t")) {
             for (int i = 0; i < parametros.size(); i++) {
                 pstmt.setObject(i + 1, parametros.get(i));
@@ -845,7 +832,7 @@ public class IncidenciaDAO {
                 + "FROM INCIDENCIA "
                 + "ORDER BY fecha_deteccion DESC";
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
 
@@ -868,7 +855,7 @@ public class IncidenciaDAO {
                 lista.add(incidencia);
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
 

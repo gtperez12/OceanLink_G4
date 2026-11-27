@@ -1,6 +1,5 @@
 package beans;
 
-// Actividad registrada durante un mantenimiento (bitácora del Maintenance Coordinator)
 public class ActividadMantenimiento {
 
     private int idActividad;
@@ -9,9 +8,9 @@ public class ActividadMantenimiento {
     private String descripcion;
     private String fecha;
     private String hora;
-    private String tiempoInvertido;   // HH:MM:SS (puede pasar de 24 horas)
-    private boolean principal;        // true = actividad con la que se registró el mantenimiento
-    private boolean borrable;         // false si algún mantenimiento la usa como actividad principal
+    private String tiempoInvertido;
+    private boolean principal;
+    private boolean borrable;
 
     public ActividadMantenimiento() {
     }

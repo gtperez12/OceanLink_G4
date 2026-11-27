@@ -9,7 +9,7 @@
     List<String> estados = (List<String>) request.getAttribute("estados");
 
     double minimo = s.getCapacidadUtilizada() + s.getCapacidadReservada();
-    // Si hubo un error se muestra lo que escribió el administrador
+    
     String capacidad = request.getParameter("capacidad_total") != null
             ? request.getParameter("capacidad_total")
             : String.valueOf(s.getCapacidadTotal());

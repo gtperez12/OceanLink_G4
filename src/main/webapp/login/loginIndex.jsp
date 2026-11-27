@@ -1,8 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="beans.Usuario" %>
 <%
-    // Si ya inició sesión no se vuelve a mostrar el login: el LoginServlet lo lleva a la página de su rol.
-    // Se valida el usuario (no solo que exista la sesión), porque toda página JSP crea una sesión.
+    
+    
     Usuario usuarioLogueado = (Usuario) session.getAttribute("usuarioSesion");
     if (usuarioLogueado != null && usuarioLogueado.getRol() != null) {
         response.sendRedirect(request.getContextPath() + "/LoginServlet");
@@ -16,6 +16,8 @@
 <head>
 
     <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>
         OceanLink - Inicio de sesión

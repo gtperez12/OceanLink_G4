@@ -5,7 +5,6 @@ import beans.Paginacion;
 import beans.Segmento;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,39 +12,17 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-/*
- * Consultas del Administrador para la infraestructura de la red:
- * Landing Stations y segmentos de fibra (CRUD).
- *
- * Reglas:
- * - Una estación nueva se registra Operativa; un segmento nuevo, Operativo y sin capacidad usada.
- * - Solo se elimina lo que nadie usa (segmentos, rutas, incidencias, solicitudes, reservas o histórico).
- *   Lo que ya tiene historia se deja Inactivo / Fuera de servicio desde Editar.
- * - La capacidad total de un segmento no puede quedar por debajo de lo utilizado + reservado.
- */
-public class InfraestructuraDAO {
+public class InfraestructuraDAO extends BaseDao {
 
-    private final String url = "jdbc:mysql://localhost:3306/mibasededatos";
-    private final String user = "root";
-    private final String pass = "root";
 
     private String ultimoError;
 
-    private Connection conectar() throws SQLException, ClassNotFoundException {
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        return DriverManager.getConnection(url, user, pass);
-    }
 
     public String getUltimoError() {
         return ultimoError;
     }
 
 
-    // =====================================================
-    // AJUSTE DE TABLAS (una sola vez al iniciar)
-    // En el modelo original, toda estación y todo segmento debía tener un mantenimiento
-    // (columna NOT NULL), así que no se podía registrar uno nuevo. Se permite NULL.
-    // =====================================================
 
     public void prepararTablas() {
 
@@ -54,7 +31,7 @@ public class InfraestructuraDAO {
                 {"SEGMENTO", "MANTENIMIENTO_id_mantenimiento"}
         };
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              Statement stmt = conn.createStatement()) {
 
             for (String[] c : columnas) {
@@ -72,15 +49,12 @@ public class InfraestructuraDAO {
                 }
             }
 
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
     }
 
 
-    // =====================================================
-    // Utilidades
-    // =====================================================
 
     private boolean hay(String valor) {
         return valor != null && !valor.trim().isEmpty();
@@ -97,7 +71,6 @@ public class InfraestructuraDAO {
         }
     }
 
-    // Antes de agregar LIMIT se cuenta el total de filas
     private String paginar(String sql, List<String> params, Paginacion pag) {
         if (pag == null) {
             return sql;
@@ -107,7 +80,7 @@ public class InfraestructuraDAO {
     }
 
     private int contar(String sql, List<String> params) {
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             asignar(pstmt, params, null);
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -115,7 +88,7 @@ public class InfraestructuraDAO {
                     return rs.getInt(1);
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return 0;
@@ -129,15 +102,14 @@ public class InfraestructuraDAO {
         return l;
     }
 
-    // Ejecuta un INSERT / UPDATE / DELETE; devuelve false y guarda el error si falla
     private boolean ejecutar(String sql, Object... valores) {
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             for (int i = 0; i < valores.length; i++) {
                 pstmt.setObject(i + 1, valores[i]);
             }
             return pstmt.executeUpdate() > 0;
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
             ultimoError = e.getMessage();
             return false;
@@ -145,11 +117,7 @@ public class InfraestructuraDAO {
     }
 
 
-    // =====================================================
-    // LANDING STATIONS
-    // =====================================================
 
-    // Registros que usan la estación: segmentos, incidencias y solicitudes de capacidad
     private final String DEPENDENCIAS_LANDING =
             "((SELECT COUNT(*) FROM SEGMENTO s WHERE s.LANDING_STATION_id_origen = ls.id_landing " +
                     "  OR s.LANDING_STATION_id_destino = ls.id_landing) " +
@@ -179,7 +147,6 @@ public class InfraestructuraDAO {
         return ls;
     }
 
-    // buscar: código, nombre o ciudad | pais / estado: valor exacto
     public List<LandingStation> listarLandingStations(String buscar, String pais, String estado, Paginacion pag) {
 
         List<LandingStation> lista = new ArrayList<>();
@@ -204,7 +171,7 @@ public class InfraestructuraDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             asignar(pstmt, params, pag);
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -212,13 +179,12 @@ public class InfraestructuraDAO {
                     lista.add(leerLanding(rs));
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return lista;
     }
 
-    // Todas (para los combos de origen y destino)
     public List<LandingStation> listarLandingStations() {
         return listarLandingStations(null, null, null, null);
     }
@@ -227,7 +193,7 @@ public class InfraestructuraDAO {
         if (!hay(id)) {
             return null;
         }
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(SQL_LANDING + "WHERE ls.id_landing = ?")) {
             pstmt.setString(1, id.trim());
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -235,23 +201,22 @@ public class InfraestructuraDAO {
                     return leerLanding(rs);
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
     }
 
-    // Países registrados (para el filtro)
     public List<String> listarPaises() {
         List<String> paises = new ArrayList<>();
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT DISTINCT pais FROM LANDING_STATION ORDER BY pais");
              ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {
                 paises.add(rs.getString(1));
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return paises;
@@ -276,18 +241,13 @@ public class InfraestructuraDAO {
                 nombre.trim(), ciudad.trim(), pais.trim(), estado, id);
     }
 
-    // Solo si nadie la usa (la consulta lo vuelve a comprobar)
     public boolean borrarLandingStation(String id) {
         return ejecutar("DELETE ls FROM LANDING_STATION ls WHERE ls.id_landing = ? AND " +
                 DEPENDENCIAS_LANDING.replace("ls.id_landing", "?") + "= 0", id, id, id, id, id, id);
     }
 
 
-    // =====================================================
-    // SEGMENTOS DE FIBRA
-    // =====================================================
 
-    // Registros que usan el segmento: rutas, incidencias, reservas e histórico de utilización
     private final String DEPENDENCIAS_SEGMENTO =
             "((SELECT COUNT(*) FROM RUTA_has_SEGMENTO r WHERE r.SEGMENTO_codigo_segmento = seg.codigo_segmento) " +
                     "+ (SELECT COUNT(*) FROM INCIDENCIA i WHERE i.SEGMENTO_codigo_segmento = seg.codigo_segmento) " +
@@ -325,7 +285,6 @@ public class InfraestructuraDAO {
         return s;
     }
 
-    // buscar: código o estación | estado: valor exacto | landing: segmentos que salen o llegan a esa estación
     public List<Segmento> listarSegmentos(String buscar, String estado, String landing, Paginacion pag) {
 
         List<Segmento> lista = new ArrayList<>();
@@ -351,7 +310,7 @@ public class InfraestructuraDAO {
 
         sql = paginar(sql, params, pag);
 
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             asignar(pstmt, params, pag);
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -359,7 +318,7 @@ public class InfraestructuraDAO {
                     lista.add(leerSegmento(rs));
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return lista;
@@ -369,7 +328,7 @@ public class InfraestructuraDAO {
         if (!hay(codigo)) {
             return null;
         }
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(SQL_SEGMENTO + "WHERE seg.codigo_segmento = ?")) {
             pstmt.setString(1, codigo.trim());
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -377,7 +336,7 @@ public class InfraestructuraDAO {
                     return leerSegmento(rs);
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
@@ -389,7 +348,7 @@ public class InfraestructuraDAO {
 
     public double[] obtenerCapacidadRed() {
         double[] r = new double[3];
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT COALESCE(SUM(capacidad_total), 0), COALESCE(SUM(capacidad_utilizada), 0), " +
                              "COALESCE(SUM(capacidad_reservada), 0) FROM SEGMENTO");
@@ -399,7 +358,7 @@ public class InfraestructuraDAO {
                 r[1] = rs.getDouble(2);
                 r[2] = rs.getDouble(3);
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return r;
@@ -409,9 +368,8 @@ public class InfraestructuraDAO {
         return contar("SELECT COUNT(*) FROM SEGMENTO WHERE codigo_segmento = ?", lista(codigo.trim())) > 0;
     }
 
-    // ¿Ya hay un segmento entre esas dos estaciones (en cualquier sentido)?
     public String segmentoEntre(String origen, String destino) {
-        try (Connection conn = conectar();
+        try (Connection conn = this.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(
                      "SELECT codigo_segmento FROM SEGMENTO WHERE " +
                              "(LANDING_STATION_id_origen = ? AND LANDING_STATION_id_destino = ?) " +
@@ -425,7 +383,7 @@ public class InfraestructuraDAO {
                     return rs.getString(1);
                 }
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
@@ -438,14 +396,12 @@ public class InfraestructuraDAO {
                 codigo.trim().toUpperCase(), capacidadTotal, origen, destino);
     }
 
-    // La capacidad no puede quedar por debajo de lo utilizado + reservado (la consulta lo vuelve a comprobar)
     public boolean actualizarSegmento(String codigo, double capacidadTotal, String estado) {
         return ejecutar("UPDATE SEGMENTO SET capacidad_total = ?, estado = ? " +
                         "WHERE codigo_segmento = ? AND capacidad_utilizada + capacidad_reservada <= ?",
                 capacidadTotal, estado, codigo, capacidadTotal);
     }
 
-    // Solo si nadie lo usa (la consulta lo vuelve a comprobar)
     public boolean borrarSegmento(String codigo) {
         return ejecutar("DELETE seg FROM SEGMENTO seg WHERE seg.codigo_segmento = ? AND " +
                 DEPENDENCIAS_SEGMENTO.replace("seg.codigo_segmento", "?") + "= 0",

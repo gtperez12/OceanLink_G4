@@ -13,8 +13,8 @@ public class Incidencia {
     private String tramo;
     private String registradaPor;
     private String fechaDeteccionIso;
-    private String nombreLanding;       // nombre de la Landing Station (Supervisor)
-    private int serviciosAfectados;     // servicios activos que pasan por sus segmentos (Supervisor)
+    private String nombreLanding;
+    private int serviciosAfectados;
 
     public Incidencia() {
     }

@@ -69,7 +69,7 @@ public class LandingStationServlet extends HttpServlet {
                 break;
             }
 
-            default: {   // lista
+            default: {
                 String buscar = request.getParameter("buscar");
                 String pais = request.getParameter("pais");
                 String estado = request.getParameter("estado");
@@ -205,7 +205,6 @@ public class LandingStationServlet extends HttpServlet {
         return null;
     }
 
-    // Solo entra el usuario con sesión y rol Administrador
     private Usuario usuarioSesion(HttpServletRequest request) {
         Usuario u = (Usuario) request.getSession().getAttribute("usuarioSesion");
         if (u == null || u.getRol() == null || u.getRol().getIdRol() != ROL_ADMINISTRADOR) {
@@ -229,7 +228,6 @@ public class LandingStationServlet extends HttpServlet {
     }
 
 
-    // Mensaje para la siguiente vista
     private void mensaje(HttpServletRequest request, String nombre, String valor) {
         request.getSession().setAttribute(nombre, valor);
     }
